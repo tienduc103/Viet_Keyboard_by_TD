@@ -47,4 +47,12 @@ void saveSettings() {
     WritePrivateProfileStringW(L"VietGPT", L"method", method ? L"vni" : L"telex", settingsFile.c_str());
     WritePrivateProfileStringW(L"VietGPT", L"autocorrect", composition.automatic ? L"1" : L"0", settingsFile.c_str());
 }
+// User settings. Harness runs keep the defaults and never read or write them.
+void loadSettings() {
+    logDetail = GetPrivateProfileIntW(L"VietGPT", L"log_detail", 0, settingsFile.c_str()) != 0;
+    enabled = GetPrivateProfileIntW(L"VietGPT", L"enabled", 1, settingsFile.c_str()) != 0;
+    composition.automatic = GetPrivateProfileIntW(L"VietGPT", L"autocorrect", 1, settingsFile.c_str()) != 0;
+    wchar_t mode[20]{}; GetPrivateProfileStringW(L"VietGPT", L"method", L"telex", mode, 20, settingsFile.c_str());
+    method = wcscmp(mode, L"vni") == 0;
+}
 }  // namespace

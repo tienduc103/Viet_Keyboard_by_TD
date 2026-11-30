@@ -93,6 +93,12 @@ void fixture(const std::wstring& keys, HWND control, bool clear = true) {
         throw std::runtime_error("Cannot send owned fixture");
 }
 
+// An untagged Backspace press, so the hook treats it as the user's own key.
+void pressBackspace() {
+    INPUT keys[2]{}; for (auto& key : keys) { key.type = INPUT_KEYBOARD; key.ki.wVk = VK_BACK; }
+    keys[1].ki.dwFlags = KEYEVENTF_KEYUP; SendInput(2, keys, sizeof(INPUT));
+}
+
 // Windows refuses the foreground to a window opened by a background process, which made
 // harness runs fail before the first key. A null key press from this process lifts that
 // restriction. Test flows only: the real host never takes focus from what the user is doing.
@@ -163,8 +169,7 @@ void learningIntegrationTick() {
             ++integrationChecks;
             [[fallthrough]];
         case 13: {
-            INPUT keys[2]{}; for (auto& key : keys) { key.type = INPUT_KEYBOARD; key.ki.wVk = VK_BACK; }
-            keys[1].ki.dwFlags = KEYEVENTF_KEYUP; SendInput(2, keys, sizeof(INPUT));
+            pressBackspace();
             expectedTest = integrationStage == 2 ? L"t\u00f4ii " : L"khongg "; break;
         }
         case 3:
@@ -243,9 +248,7 @@ void integrationTick() {
             method = 0; composition.engine.configure(0); fixture(L"tooii ", testEdit);
             expectedTest = L"t\u00f4i "; break;
         case 4: {
-            INPUT keys[2]{}; for (auto& key : keys) { key.type = INPUT_KEYBOARD; key.ki.wVk = VK_BACK; }
-            keys[1].ki.dwFlags = KEYEVENTF_KEYUP;
-            SendInput(2, keys, sizeof(INPUT)); expectedTest = L"t\u00f4ii "; break;
+            pressBackspace(); expectedTest = L"t\u00f4ii "; break;
         }
         case 5:
             fixture(L"hello FPT HPG VN30 DDI ", testEdit); expectedTest = L"hello FPT HPG VN30 ĐI "; break;
@@ -266,9 +269,7 @@ void integrationTick() {
             composition.corrector.exceptions.clear();
             fixture(L"tooii ", testEdit); expectedTest = L"t\u00f4i "; break;
         case 12: {
-            INPUT keys[2]{}; for (auto& key : keys) { key.type = INPUT_KEYBOARD; key.ki.wVk = VK_BACK; }
-            keys[1].ki.dwFlags = KEYEVENTF_KEYUP;
-            SendInput(2, keys, sizeof(INPUT)); expectedTest = L"t\u00f4ii "; break;
+            pressBackspace(); expectedTest = L"t\u00f4ii "; break;
         }
         case 13:
             SetWindowTextW(testEdit, L"abc XYZ");
@@ -281,8 +282,7 @@ void integrationTick() {
         case 15:
             fixture(L"tooi khoogn ", testEdit); expectedTest = L"t\u00f4i kh\u00f4ng "; break;
         case 16: {
-            INPUT keys[2]{}; for (auto& key : keys) { key.type = INPUT_KEYBOARD; key.ki.wVk = VK_BACK; }
-            keys[1].ki.dwFlags = KEYEVENTF_KEYUP; SendInput(2, keys, sizeof(INPUT));
+            pressBackspace();
             expectedTest = L"t\u00f4i kh\u00f4gn "; break;
         }
         case 17:

@@ -35,7 +35,8 @@ phiên; `README.md` lưu cách sử dụng. Cập nhật đúng tệp khi công 
 | `third_party/unikey/` | Snapshot 19 tệp upstream, engine/charset |
 | `native/bridge.cpp` | C ABI/DLL gọi engine từ Python |
 | `native/windows_core.hpp` | Composition, rule một từ/ngữ cảnh trái và Unicode delta native |
-| `native/windows_host.cpp` | Hook, SendInput, tray/hotkey, phân loại ô nhập và harness Windows |
+| `native/windows_host.cpp` | Điểm ghép của host: dựng LaunchContext, chạy lệnh CLI hoặc host thường trú |
+| `native/host/` | Module của host trong cùng một translation unit: hook, SendInput, worker UIA, tray/hotkey, cửa sổ, CLI, harness, self-test. Sơ đồ lớp và quy tắc ở `native/host/README.md` |
 | `native/personal_store.hpp` | Codec UTF-8, lock/ghi nguyên tử, worker lưu lựa chọn cá nhân, kiểm toán và gộp store |
 | `native/diagnostics.hpp` | Nhật ký hoạt động chỉ có metadata, bộ đếm của hook và bản ghi crash |
 | `native/tsf_service.cpp` | TSF preview: profile, key sink, composition và edit session |

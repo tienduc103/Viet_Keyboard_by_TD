@@ -6,6 +6,22 @@
 #include "state.hpp"
 
 namespace {
+// The hook never waits on the personal writer: it queues here and the host window
+// hands the queue to PersonalWorker (PersonalFlush). A full queue is reported there.
+constexpr size_t LearningQueueLimit = 64;
+// The personal store is loaded and written by the real host and the two personal harnesses.
+bool personalStoreEnabled() { return !testOnly || integrationLearningTest || integrationPersonalFocusTest; }
+// Harness runs never learn, except the learning harness on its own fixture file; an
+// elevated host never writes per-user state.
+bool learningActive() { return !(testOnly && !integrationLearningTest) && !elevatedHost && personalData.learning; }
+bool learningQueueFull() {
+    if (pendingLearning.size() < LearningQueueLimit) return false;
+    learningQueueOverflow = true; PostMessageW(hostWindow, PersonalFlush, 0, 0); return true;
+}
+void enqueueLearning(PersonalMutation mutation) {
+    pendingLearning.push_back(std::move(mutation));
+    PostMessageW(hostWindow, PersonalFlush, 0, 0);
+}
 void applyPersonal(const PersonalData& data) {
     for (const auto& word : personalData.protectedWords)
         if (!data.protectedWords.count(word)) composition.corrector.exceptions.erase(word);
@@ -22,13 +38,11 @@ void applyPersonal(const PersonalData& data) {
         composition.leftContext.clear();
 }
 void queueUndoLearning(const std::wstring& word) {
-    if ((testOnly && !integrationLearningTest) || elevatedHost || !personalData.learning || word.empty() || word.size() > 32) return;
-    if (pendingLearning.size() >= 64) { learningQueueOverflow = true; PostMessageW(hostWindow, PersonalFlush, 0, 0); return; }
-    pendingLearning.push_back({PersonalOp::Undo, normalize(word)});
-    PostMessageW(hostWindow, PersonalFlush, 0, 0);
+    if (!learningActive() || word.empty() || word.size() > 32 || learningQueueFull()) return;
+    enqueueLearning({PersonalOp::Undo, normalize(word)});
 }
 void queueAutomaticPair(const std::wstring& source, const std::wstring& target) {
-    if ((testOnly && !integrationLearningTest) || elevatedHost || !personalData.learning) return;
+    if (!learningActive()) return;
     try {
         auto normalizedSource = personalWord(source), normalizedTarget = personalWord(target, true);
         if (normalizedSource == normalizedTarget) return;
@@ -36,26 +50,21 @@ void queueAutomaticPair(const std::wstring& source, const std::wstring& target) 
         if (existing != personalData.replacements.end() && existing->second == normalizedTarget) return;
         // A context-only correction must not become an unconditional personal rule.
         if (composition.corrector.correct(normalizedSource) != normalizedTarget) return;
-        if (pendingLearning.size() >= 64) {
-            learningQueueOverflow = true; PostMessageW(hostWindow, PersonalFlush, 0, 0); return;
-        }
-        pendingLearning.push_back({PersonalOp::AutoReplace, normalizedSource, normalizedTarget});
+        if (learningQueueFull()) return;
+        enqueueLearning({PersonalOp::AutoReplace, normalizedSource, normalizedTarget});
         ++counters.pairsQueued;
-        PostMessageW(hostWindow, PersonalFlush, 0, 0);
     } catch (...) {
         // Tokens outside the personal-word contract are intentionally not recorded.
     }
 }
 void queueSuspicion(const std::wstring& source, const std::wstring& suggestion, const std::wstring& context) {
-    if ((testOnly && !integrationLearningTest) || elevatedHost || !personalData.learning || source.empty() || suggestion.empty()) return;
-    if (pendingLearning.size() >= 64) { learningQueueOverflow = true; PostMessageW(hostWindow, PersonalFlush, 0, 0); return; }
+    if (!learningActive() || source.empty() || suggestion.empty() || learningQueueFull()) return;
     try {
         PersonalMutation mutation{PersonalOp::Review, personalWord(source), personalWord(suggestion, true)};
         if (personalData.dismissedReviews.count({mutation.source, mutation.target})) return;
         mutation.context = personalContext(context);
-        pendingLearning.push_back(std::move(mutation));
+        enqueueLearning(std::move(mutation));
         ++counters.reviewsQueued;
-        PostMessageW(hostWindow, PersonalFlush, 0, 0);
     } catch (...) {
         // Only validated, bounded tokens/context may enter the review queue.
     }

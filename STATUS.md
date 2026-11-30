@@ -1,5 +1,24 @@
 # Tiến độ — Bàn phím VietGPT
 
+## Tách host thành module — 30/11/2026 (phiên ea; người dùng đã duyệt làm trên branch `refactor/host-modules`)
+
+Không đổi chức năng. `native/windows_host.cpp` 2.449 dòng → điểm ghép 19 dòng + 22 module trong
+`native/host/` (sơ đồ lớp, quy tắc và cách kiểm chứng ở `native/host/README.md`). Vẫn là một
+translation unit, nên script build/CMake không cần đổi nguồn.
+
+- Commit 8cd5d42: chép nguyên văn khoảng dòng vào module, đặt tên hằng số (ID, timer, bit mask).
+  Exe build `-O2 -g0` trùng từng byte với f2e087e, trừ timestamp PE và GUID PDB.
+- Commit tiếp theo: `wWinMain` → `cli.hpp` (`runCommand`) + `app.hpp` (`runHost` gồm các bước có tên);
+  gom trùng lặp ở hàng chờ học, balloon trên tray, Backspace của harness; self-test chia
+  `checkHostPolicy`/`checkCoreTyping`; `scripts/toolchain.py` dùng chung cho 3 script build;
+  `test_activity_log.py` quét cả `native/host/*.hpp`.
+- Kiểm thử trên exe cuối: self-test 5.294, Python 67, TSF 8, personal 64, log 8 + 18 lệnh ghi,
+  vendor 19, focus 6, `test_integration.py` 32 ca + học 17 + restart 2; 17 lệnh CLI cho kết quả
+  giống exe f2e087e. Host của người dùng được thoát khoảng 1 phút để chạy harness rồi mở lại
+  lúc 14:42 từ `build\VietGPT.exe` ở ổ D, `running enabled telex autocorrect hook-ready learning-on`.
+- Chưa xác minh: gõ thử trong ứng dụng thật trên exe này; CMake/MSVC chưa build.
+- Chưa merge vào `master`: chờ người dùng duyệt. Exe ở `build\` của repo chính chưa thay.
+
 ## Rà soát bảo mật — 30/11/2026 (phiên 89; D-01, D-02, D-03 đã duyệt)
 
 Báo cáo đầy đủ nằm trong hội thoại của phiên 89. Đã sửa:

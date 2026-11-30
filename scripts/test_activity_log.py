@@ -41,7 +41,9 @@ def check_rotation():
 
 
 def check_log_calls_carry_no_typed_text():
-    source = (ROOT / "native/windows_host.cpp").read_text(encoding="utf-8")
+    # The host is one translation unit split across windows_host.cpp and native/host/.
+    files = [ROOT / "native/windows_host.cpp"] + sorted((ROOT / "native/host").glob("*.hpp"))
+    source = "\n".join(path.read_text(encoding="utf-8") for path in files)
     calls = re.findall(r"activityLog\.write\(.*?\);", source, flags=re.S)
     assert len(calls) >= 15, len(calls)
     for call in calls:

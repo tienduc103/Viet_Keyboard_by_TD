@@ -12,11 +12,8 @@ void failInjection() {
 }
 void failInput() {
     enabled = false; failed = true; composition.reset(); updateTray();
-    tray.uFlags |= NIF_INFO;
-    wcscpy_s(tray.szInfoTitle, L"VietGPT đã tạm tắt");
-    wcscpy_s(tray.szInfo, L"Windows không nhận đủ phím thay thế. Bật lại bằng Ctrl+Shift+Space nếu ô nhập hỗ trợ.");
-    tray.dwInfoFlags = NIIF_WARNING; Shell_NotifyIconW(NIM_MODIFY, &tray);
-    tray.uFlags &= ~NIF_INFO;
+    showTrayWarning(L"VietGPT đã tạm tắt",
+                    L"Windows không nhận đủ phím thay thế. Bật lại bằng Ctrl+Shift+Space nếu ô nhập hỗ trợ.");
 }
 
 bool replace(const std::wstring& before, const std::wstring& after, HWND foreground, bool reverseInline = false) {

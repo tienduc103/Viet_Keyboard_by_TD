@@ -31,4 +31,12 @@ void updateTray() {
                enabled ? (method ? L"VNI" : L"Telex") : L"English", composition.automatic ? L"Sửa lỗi bật" : L"Sửa lỗi tắt");
     Shell_NotifyIconW(NIM_MODIFY, &tray);
 }
+// One balloon on top of the current icon and tooltip, which stay as they are.
+void showTrayWarning(const wchar_t* title, const wchar_t* text) {
+    tray.uFlags |= NIF_INFO;
+    wcscpy_s(tray.szInfoTitle, title);
+    wcscpy_s(tray.szInfo, text);
+    tray.dwInfoFlags = NIIF_WARNING; Shell_NotifyIconW(NIM_MODIFY, &tray);
+    tray.uFlags &= ~NIF_INFO;
+}
 }  // namespace
