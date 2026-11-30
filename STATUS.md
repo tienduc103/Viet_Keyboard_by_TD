@@ -1,5 +1,15 @@
 # Tiến độ — Bàn phím VietGPT
 
+## test_personal_focus trên BDC2D4FB và A5D25FE0 — 30/11/2026 17:53 (phiên a3, trước là 62; D-04)
+
+Theo yêu cầu người dùng. **Đạt 6/6 trên cả hai**: `build-next-a6\VietGPT.exe` `BDC2D4FB…` (build từ `fea28e2`,
+chạy bằng script của `20cd6d1`) và `build\VietGPT.exe` `A5D25FE0…` (chạy bằng script của `15edd74`).
+Lần chạy đầu bằng script ở HEAD `9ab23fe` trượt "personal focus fixture was not loaded": Python ở HEAD ghi
+`personal.tsv` dạng DPAPI mà exe cũ không đọc được. Đây là lệch phiên bản, không phải lỗi exe. **Với exe cũ phải
+chạy script cùng commit** (`git archive <commit> scripts vietgpt data tests`). Fixture nằm trong `.cache`,
+không đụng file thật. Host admin PID 25620 được thoát; theo D-07 (người dùng chọn quyền thường), host
+được mở lại quyền thường: PID 17508, `running enabled telex autocorrect hook-ready learning-on`.
+
 ## Bộ tìm ứng viên native — 30/11/2026 (phiên db, nhánh `feature/candidate-index`, D-02 đến D-05 của người dùng)
 
 **Đã merge và triển khai 15:12 (người dùng duyệt D-05 "merge và thay exe").** `build\VietGPT.exe` SHA256
