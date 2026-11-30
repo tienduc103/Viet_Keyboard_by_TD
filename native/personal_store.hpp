@@ -98,14 +98,23 @@ inline PersonalData decodePersonal(const std::string& raw) {
         if (result.dismissedReviews.count({entry.first, entry.second.suggestion})) throw std::runtime_error("Review conflicts with dismissed pair");
     return result;
 }
-inline std::string encodePersonal(const PersonalData& data) {
+// File bytes without the round-trip validation; use encodePersonal() for anything written.
+inline std::string serializePersonal(const PersonalData& data) {
     std::wstring text = L"VietGPT-Personal\t1\nlearning\t" + std::wstring(data.learning ? L"1\n" : L"0\n");
     for (const auto& word : data.protectedWords) text += L"protect\t" + word + L"\n";
     for (const auto& entry : data.replacements) text += L"replace\t" + entry.first + L"\t" + entry.second + L"\n";
     for (const auto& entry : data.reviews)
         text += L"review\t" + entry.first + L"\t" + entry.second.suggestion + L"\t" + entry.second.context + L"\n";
     for (const auto& entry : data.dismissedReviews) text += L"dismiss\t" + entry.first + L"\t" + entry.second + L"\n";
-    auto raw = personalUtf8(text); decodePersonal(raw); return raw;
+    return personalUtf8(text);
+}
+inline std::string encodePersonal(const PersonalData& data) {
+    auto raw = serializePersonal(data); decodePersonal(raw); return raw; // Same bounds both directions.
+}
+// A new choice for `source` supersedes any review the user dismissed for it.
+inline void eraseDismissedFor(PersonalData& data, const std::wstring& source) {
+    for (auto it = data.dismissedReviews.lower_bound({source, std::wstring()});
+         it != data.dismissedReviews.end() && it->first == source;) it = data.dismissedReviews.erase(it);
 }
 // Older builds learned pairs from valid words (cô -> có, cửa -> của, tool -> tôi) and queued
 // almost every word typed. A pair whose source is a well-formed word or English returns to the
@@ -209,15 +218,13 @@ struct PersonalStore {
             if ((mutation.kind == PersonalOp::Undo || mutation.kind == PersonalOp::AutoReplace || mutation.kind == PersonalOp::Review) && !data.learning) return;
             if (mutation.kind == PersonalOp::Protect || mutation.kind == PersonalOp::Undo) {
                 auto source = personalWord(mutation.source); data.protectedWords.insert(source); data.replacements.erase(source); data.reviews.erase(source);
-                for (auto it = data.dismissedReviews.begin(); it != data.dismissedReviews.end();)
-                    if (it->first == source) it = data.dismissedReviews.erase(it); else ++it;
+                eraseDismissedFor(data, source);
             }
             else if (mutation.kind == PersonalOp::Replace || mutation.kind == PersonalOp::AutoReplace) {
                 auto source = personalWord(mutation.source), target = personalWord(mutation.target, true);
                 if (source == target) throw std::runtime_error("Personal source and target must differ");
                 data.replacements[source] = target; data.protectedWords.erase(source); data.reviews.erase(source);
-                for (auto it = data.dismissedReviews.begin(); it != data.dismissedReviews.end();)
-                    if (it->first == source) it = data.dismissedReviews.erase(it); else ++it;
+                eraseDismissedFor(data, source);
             } else if (mutation.kind == PersonalOp::Forget) {
                 auto source = personalWord(mutation.source); data.protectedWords.erase(source); data.replacements.erase(source);
             } else if (mutation.kind == PersonalOp::Review) {
@@ -225,7 +232,8 @@ struct PersonalStore {
                 auto context = personalContext(mutation.context);
                 if (!data.protectedWords.count(source) && !data.replacements.count(source) &&
                     !data.dismissedReviews.count({source, suggestion}) &&
-                    (data.reviews.count(source) || encodePersonal(data).size() < PersonalMaxBytes - PersonalReviewReserveBytes))
+                    // Only the size matters here; `data` was validated when it was loaded.
+                    (data.reviews.count(source) || serializePersonal(data).size() < PersonalMaxBytes - PersonalReviewReserveBytes))
                     data.reviews[source] = {suggestion, context};
             } else if (mutation.kind == PersonalOp::DismissReview) {
                 auto source = personalWord(mutation.source); auto found = data.reviews.find(source);

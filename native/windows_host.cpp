@@ -299,11 +299,18 @@ DWORD integrity(HANDLE process) {
     return result;
 }
 
+// The host's own integrity level is fixed for its lifetime, but the UIA worker
+// compares against it on every poll: read the token once (thread-safe static).
+DWORD hostIntegrity() {
+    static const DWORD value = integrity(GetCurrentProcess());
+    return value;
+}
+
 bool processAllowed(DWORD pid, std::wstring* processName = nullptr) {
     HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     if (!process) return false;
     wchar_t path[32768]; DWORD size = 32768;
-    bool ok = QueryFullProcessImageNameW(process, 0, path, &size) && integrity(process) <= integrity(GetCurrentProcess());
+    bool ok = QueryFullProcessImageNameW(process, 0, path, &size) && integrity(process) <= hostIntegrity();
     CloseHandle(process);
     if (!ok) return false;
     std::wstring name = lower(std::wstring(path, size));
@@ -320,6 +327,17 @@ bool passwordStyle(HWND focus) {
     auto cls = lower(name);
     bool edit = cls == L"edit" || cls.find(L"richedit") != std::wstring::npos;
     return edit && (GetWindowLongPtrW(focus, GWL_STYLE) & ES_PASSWORD);
+}
+
+// Reads only the read-only attribute of the whole document range, never its text.
+// `known`/`readOnly` stay untouched when the document range is unavailable.
+void documentReadOnly(IUIAutomationTextPattern* pattern, bool& known, bool& readOnly) {
+    IUIAutomationTextRange* range{};
+    if (FAILED(pattern->get_DocumentRange(&range)) || !range) { if (range) range->Release(); return; }
+    VARIANT attribute; VariantInit(&attribute);
+    known = SUCCEEDED(range->GetAttributeValue(TextReadOnlyAttribute, &attribute)) && attribute.vt == VT_BOOL;
+    if (known) readOnly = attribute.boolVal != VARIANT_FALSE;
+    VariantClear(&attribute); range->Release();
 }
 
 InputMetadata inputMetadata(IUIAutomation* automation, IUIAutomationElement* element, DWORD pid, const std::wstring& processName,
@@ -360,14 +378,7 @@ InputMetadata inputMetadata(IUIAutomation* automation, IUIAutomationElement* ele
                     if (SUCCEEDED(current->GetCurrentPatternAs(UIA_TextPatternId, IID_IUIAutomationTextPattern,
                                                                reinterpret_cast<void**>(&textPattern))) && textPattern) {
                         m.textPattern = true;
-                        IUIAutomationTextRange* range{};
-                        if (SUCCEEDED(textPattern->get_DocumentRange(&range)) && range) {
-                            VARIANT attribute; VariantInit(&attribute);
-                            m.textReadOnlyKnown = SUCCEEDED(range->GetAttributeValue(TextReadOnlyAttribute, &attribute)) &&
-                                                  attribute.vt == VT_BOOL;
-                            if (m.textReadOnlyKnown) m.textReadOnly = attribute.boolVal != VARIANT_FALSE;
-                            VariantClear(&attribute); range->Release();
-                        }
+                        documentReadOnly(textPattern, m.textReadOnlyKnown, m.textReadOnly);
                         textPattern->Release();
                     }
                     break;
@@ -450,14 +461,7 @@ InputMetadata inputMetadata(IUIAutomation* automation, IUIAutomationElement* ele
         IUIAutomationTextPattern* textPattern{};
         if (SUCCEEDED(element->GetCurrentPatternAs(UIA_TextPatternId, IID_IUIAutomationTextPattern,
                                                    reinterpret_cast<void**>(&textPattern))) && textPattern) {
-            IUIAutomationTextRange* range{};
-            if (SUCCEEDED(textPattern->get_DocumentRange(&range)) && range) {
-                VARIANT attribute; VariantInit(&attribute);
-                m.textReadOnlyKnown = SUCCEEDED(range->GetAttributeValue(TextReadOnlyAttribute, &attribute)) &&
-                                      attribute.vt == VT_BOOL;
-                if (m.textReadOnlyKnown) m.textReadOnly = attribute.boolVal != VARIANT_FALSE;
-                VariantClear(&attribute); range->Release();
-            }
+            documentReadOnly(textPattern, m.textReadOnlyKnown, m.textReadOnly);
             textPattern->Release();
         }
     }
@@ -503,15 +507,7 @@ int inspectFocus() {
         if (SUCCEEDED(element->GetCurrentPatternAs(UIA_TextPatternId, IID_IUIAutomationTextPattern,
                                                  reinterpret_cast<void**>(&pattern))) && pattern) {
             textPattern = true;
-            IUIAutomationTextRange* range{};
-            if (SUCCEEDED(pattern->get_DocumentRange(&range)) && range) {
-                VARIANT attribute; VariantInit(&attribute);
-                textReadOnlyKnown = SUCCEEDED(range->GetAttributeValue(TextReadOnlyAttribute, &attribute)) &&
-                                    attribute.vt == VT_BOOL;
-                if (textReadOnlyKnown) textReadOnly = attribute.boolVal != VARIANT_FALSE;
-                VariantClear(&attribute);
-            }
-            if (range) range->Release();
+            documentReadOnly(pattern, textReadOnlyKnown, textReadOnly);
         }
         if (pattern) pattern->Release();
     }

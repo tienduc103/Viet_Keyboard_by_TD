@@ -11,10 +11,12 @@
 #include <algorithm>
 #include <array>
 #include <cwctype>
+#include <iterator>
 #include <map>
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <vector>
 
@@ -71,21 +73,31 @@ inline bool strongTelexSequence(const std::wstring& word) {
         if (word.find(sequence) != std::wstring::npos) return true;
     return false;
 }
+// Bounded optimal-string-alignment distance (adjacent swaps cost one), same as
+// vietgpt/correction.py edit_distance. Runs on the keyboard-hook thread for every
+// candidate, so the three DP rows live on the stack instead of being reallocated per row.
 inline int telexDistance(const std::wstring& a, const std::wstring& b, int limit = 2) {
     if (a.size() > b.size() + size_t(limit) || b.size() > a.size() + size_t(limit)) return limit + 1;
-    std::vector<int> previousPrevious, previous(b.size() + 1), current;
-    for (size_t j = 0; j <= b.size(); ++j) previous[j] = int(j);
+    constexpr size_t InlineWidth = 72;
+    const size_t width = b.size() + 1;
+    std::array<int, 3 * InlineWidth> inlineRows;
+    std::vector<int> heapRows;
+    int* rows = inlineRows.data();
+    if (width > InlineWidth) { heapRows.resize(3 * width); rows = heapRows.data(); }
+    int* twoBack = rows; int* previous = rows + width; int* current = rows + 2 * width;
+    for (size_t j = 0; j < width; ++j) previous[j] = int(j);
     for (size_t i = 1; i <= a.size(); ++i) {
-        current.assign(b.size() + 1, 0); current[0] = int(i);
-        for (size_t j = 1; j <= b.size(); ++j) {
-            int cost = a[i - 1] == b[j - 1] ? 0 : 1;
-            current[j] = std::min({previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost});
-            if (!previousPrevious.empty() && i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1])
-                current[j] = std::min(current[j], previousPrevious[j - 2] + 1);
+        current[0] = int(i);
+        for (size_t j = 1; j < width; ++j) {
+            const int cost = a[i - 1] == b[j - 1] ? 0 : 1;
+            int value = std::min({previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost});
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1])
+                value = std::min(value, twoBack[j - 2] + 1);
+            current[j] = value;
         }
-        previousPrevious = std::move(previous); previous = std::move(current);
+        int* recycled = twoBack; twoBack = previous; previous = current; current = recycled;
     }
-    return std::min(previous.back(), limit + 1);
+    return std::min(previous[width - 1], limit + 1);
 }
 inline bool strongTelexEvidence(const std::wstring& source, const std::wstring& keys, int distance) {
     if (!strongTelexSequence(source) || !strongTelexSequence(keys)) return false;
@@ -289,27 +301,39 @@ struct Corrector {
     std::set<std::pair<std::wstring, std::wstring>> dismissedReviews;
     std::map<std::wstring, std::wstring> personalRules;
     std::map<std::wstring, std::vector<vgdata::ContextRule>> contextRules;
+    // accentSkeleton of each vgdata::novelCandidates target, same index. Computed once
+    // here (before any hook is installed) instead of once per candidate per word typed.
+    std::vector<std::wstring> candidateSkeletons;
     bool novelInference = true;
     Corrector() {
         for (const auto& entry : vgdata::contextRules) contextRules[entry.first].push_back(entry.second);
+        candidateSkeletons.reserve(std::size(vgdata::novelCandidates));
+        for (const auto& candidate : vgdata::novelCandidates) candidateSkeletons.push_back(accentSkeleton(candidate.target));
+        // Build the syllable tables now (~0.1 ms) rather than on the first word boundary,
+        // which runs inside the low-level keyboard hook.
+        (void)syllableRules();
     }
-    bool excludedWord(const std::wstring& word) const {
-        auto canonical = lower(normalize(word));
+    // `canonical` is already NFC and lowercase: callers on the typing path normalize once.
+    bool excludedCanonical(const std::wstring& canonical) const {
         return exceptions.count(canonical) || personalProtected.count(canonical);
     }
-    bool protectedWord(const std::wstring& word) const {
-        return excludedWord(word) || personalWords.count(lower(normalize(word)));
+    bool protectedCanonical(const std::wstring& canonical) const {
+        return excludedCanonical(canonical) || personalWords.count(canonical);
     }
+    bool excludedWord(const std::wstring& word) const { return excludedCanonical(lower(normalize(word))); }
+    bool protectedWord(const std::wstring& word) const { return protectedCanonical(lower(normalize(word))); }
     std::wstring inferNovel(const std::wstring& word) const {
         if (!novelInference || !lowerLetters(word) || word.size() < 2 || word.size() > 16) return word;
         // A well-formed syllable may be a different word; only an invalid token is a typo.
         if (vietnameseSyllable(word)) return word;
         if (asciiWord(word) && !asciiLowerWord(word)) return word; // Too short to be evidence.
         if (!asciiWord(word)) {
-            auto sourceSkeleton = accentSkeleton(word); std::wstring target; bool ambiguous = false;
-            for (const auto& candidate : vgdata::novelCandidates) {
-                if (candidate.target == word || telexDistance(word, candidate.target, 1) != 1 ||
-                    accentSkeleton(candidate.target) != sourceSkeleton) continue;
+            const auto sourceSkeleton = accentSkeleton(word); std::wstring target; bool ambiguous = false;
+            for (size_t i = 0; i < candidateSkeletons.size(); ++i) {
+                const auto& candidate = vgdata::novelCandidates[i];
+                // Cheap string compare first; the distance only matters for the same skeleton.
+                if (candidate.target == word || candidateSkeletons[i] != sourceSkeleton ||
+                    telexDistance(word, candidate.target, 1) != 1) continue;
                 if (target.empty()) target = candidate.target;
                 else if (target != candidate.target) ambiguous = true;
             }
@@ -335,9 +359,11 @@ struct Corrector {
         std::vector<std::tuple<int, int, std::wstring>> ranked;
         if (asciiWord(word)) {
             // Marks left out: `khong` for `không`. Valid syllables stay suggestions only.
-            for (const auto& candidate : vgdata::novelCandidates)
-                if (accentSkeleton(candidate.target) == word && !dismissedReviews.count({word, candidate.target}))
+            for (size_t i = 0; i < candidateSkeletons.size(); ++i) {
+                const auto& candidate = vgdata::novelCandidates[i];
+                if (candidateSkeletons[i] == word && !dismissedReviews.count({word, candidate.target}))
                     ranked.emplace_back(0, -candidate.frequency, candidate.target);
+            }
             if (ranked.empty() && asciiLowerWord(word)) {
                 for (const auto& candidate : vgdata::novelCandidates) {
                     if (candidate.keys.empty() || candidate.keys[0] != word[0] ||
@@ -350,10 +376,12 @@ struct Corrector {
         } else {
             // A well-formed word is not a suspect; two letters are chat shorthand (đc, đt).
             if (word.size() < 3 || vietnameseSyllable(word)) return {};
-            for (const auto& candidate : vgdata::novelCandidates) {
+            const auto sourceSkeleton = accentSkeleton(word);
+            for (size_t i = 0; i < candidateSkeletons.size(); ++i) {
+                const auto& candidate = vgdata::novelCandidates[i];
                 int distance = telexDistance(word, candidate.target);
                 if (distance > 0 && distance <= 2 && !dismissedReviews.count({word, candidate.target}))
-                    ranked.emplace_back(distance, accentSkeleton(word) == accentSkeleton(candidate.target) ? 0 : 1, candidate.target);
+                    ranked.emplace_back(distance, sourceSkeleton == candidateSkeletons[i] ? 0 : 1, candidate.target);
             }
         }
         if (ranked.empty()) return {};
@@ -362,7 +390,8 @@ struct Corrector {
     }
     std::wstring correct(const std::wstring& input, const std::vector<std::wstring>& left = {}) const {
         auto word = normalize(input);
-        if (!lowerLetters(word) || words.count(word) || english.count(word) || protectedWord(word)) return input;
+        // lowerLetters() guarantees `word` is already lowercase NFC.
+        if (!lowerLetters(word) || words.count(word) || english.count(word) || protectedCanonical(word)) return input;
         auto personal = personalRules.find(word);
         if (personal != personalRules.end()) return personal->second;
         auto item = rules.find(word);
@@ -389,6 +418,11 @@ struct Corrector {
     }
 };
 
+// A token containing one of these (e-mail, path, identifier, markup) is typed literally.
+constexpr wchar_t LiteralSymbols[] = L"@/\\_=<>`";
+inline bool literalSymbol(wchar_t c) { return c && std::wstring_view(LiteralSymbols).find(c) != std::wstring_view::npos; }
+constexpr size_t LiteralRawLength = 64;
+
 // Current word, at most three self-typed known words, and one undo, only in RAM.
 struct Composition {
     Engine engine;
@@ -398,10 +432,11 @@ struct Composition {
     // TSF preview leaves this off until caret/focus tracking is verified.
     bool contextual = true;
     bool automatic = true, literal = false;
+    void clearUndo() { undoBefore.clear(); undoAfter.clear(); }
+    void clearReview() { reviewSource.clear(); reviewSuggestion.clear(); reviewContext.clear(); }
     void reset() {
-        engine.reset(); raw.clear(); word.clear(); undoBefore.clear(); undoAfter.clear(); literal = false;
-        reviewSource.clear(); reviewSuggestion.clear(); reviewContext.clear();
-        leftContext.clear();
+        engine.reset(); raw.clear(); word.clear(); literal = false;
+        clearUndo(); clearReview(); leftContext.clear();
     }
     void advanceContext(const std::wstring& token, wchar_t delimiter) {
         if (!contextual || !automatic || delimiter != L' ') { leftContext.clear(); return; }
@@ -418,23 +453,22 @@ struct Composition {
     // Shift-typed codes stay raw while typing too, since Enter/Tab skip boundary().
     bool rawCode() const { return !engine.caps && (uppercaseCode(raw) || corrector.uppercaseCodes.count(raw)); }
     std::wstring key(wchar_t c) {
-        undoBefore.clear(); undoAfter.clear();
-        reviewSource.clear(); reviewSuggestion.clear(); reviewContext.clear();
+        clearUndo(); clearReview();
         bool wasCode = rawCode();
-        if (raw.size() >= 64) literal = true;
+        if (raw.size() >= LiteralRawLength) literal = true;
         raw += c;
-        if (c == L'@' || c == L'/' || c == L'\\' || c == L'_' || c == L'=' || c == L'<' || c == L'>' || c == L'`') {
-            literal = true;
-        }
+        if (literalSymbol(c)) literal = true;
         if (literal || rawCode()) { engine.reset(); word = raw; }
         else word = wasCode ? engine.compose(raw) : engine.feed(c, word);
         return word;
     }
     std::wstring boundary(wchar_t delimiter) {
-        reviewSource.clear(); reviewSuggestion.clear(); reviewContext.clear();
+        clearReview();
         std::wstring finalized = word;
         if (!contextual || !automatic) leftContext.clear();
-        auto direct = automatic && !literal && !corrector.rawProtected(raw) ? corrector.correct(word, leftContext) : word;
+        // Neither `raw`, `literal` nor the corrector change below, so decide once.
+        const bool correctable = automatic && !literal && !corrector.rawProtected(raw);
+        const auto direct = correctable ? corrector.correct(word, leftContext) : word;
         // Correct verified Unicode typos before UniKey restores an invalid word
         // to raw strokes (e.g. tooii -> tôii -> tôi).
         bool keepComposed = direct != word || corrector.protectedWord(word);
@@ -443,13 +477,15 @@ struct Composition {
             if (!finalized.empty() && finalized.back() == L' ') finalized.pop_back();
         }
         if (literal || rawCode() || (corrector.namedRaw(raw) && !(engine.caps && uppercase(raw)))) finalized = raw;
-        auto corrected = automatic && !literal && !corrector.rawProtected(raw) ? corrector.correct(finalized, leftContext) : finalized;
+        // correct() is pure for fixed context: reuse `direct` when the token did not change.
+        auto corrected = !correctable ? finalized
+                       : finalized == word ? direct : corrector.correct(finalized, leftContext);
         // Store the pre-autocorrect finalized token, not intermediate Telex output.
         if (corrected != finalized) {
             undoBefore = finalized + delimiter;
             undoAfter = corrected + delimiter;
-        } else { undoBefore.clear(); undoAfter.clear(); }
-        if (corrected == finalized && delimiter == L' ' && automatic && !literal && !corrector.rawProtected(raw)) {
+        } else clearUndo();
+        if (corrected == finalized && delimiter == L' ' && correctable) {
             auto suggestion = corrector.reviewSuggestion(finalized);
             if (!suggestion.empty()) {
                 reviewSource = lower(normalize(finalized)); reviewSuggestion = suggestion;
@@ -473,13 +509,13 @@ struct Composition {
     }
     std::wstring backspace() {
         leftContext.clear(); // Edits invalidate evidence from earlier commits.
-        undoBefore.clear(); undoAfter.clear();
+        clearUndo();
         const bool wasCode = rawCode(), wasLiteral = literal;
         if (literal || wasCode) { if (!word.empty()) word.pop_back(); engine.reset(); }
         else word = engine.feed(8, word);
         raw = word;
         // Deleting the symbol that made a token literal must not leave the next word uncomposed.
-        if (wasLiteral) literal = raw.size() >= 64 || raw.find_first_of(L"@/\\_=<>`") != std::wstring::npos;
+        if (wasLiteral) literal = raw.size() >= LiteralRawLength || raw.find_first_of(LiteralSymbols) != std::wstring::npos;
         // Rebuild engine state when deleting the digit/symbol turns a code back into a word.
         if ((wasCode || wasLiteral) && !literal && !rawCode()) word = engine.compose(raw);
         return word;

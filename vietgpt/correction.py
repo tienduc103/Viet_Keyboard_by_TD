@@ -73,10 +73,15 @@ class Corrector:
                 self.personal = personal_store.load()
             except (OSError, ValueError) as exc:
                 self.personal_error = str(exc)
-        self.personal_words = {target.lower() for target in self.personal.replacements.values()}
+        self._refresh_personal_words()
         self.telex_candidates = tuple((canonical_telex(word), word, frequency)
                                       for word, frequency in self.words.items()
                                       if not word.isascii() and frequency >= 80)
+        # Accentless spelling -> candidates, so `khong` finds `không` without folding every target per word.
+        self.telex_by_skeleton: dict[str, tuple[tuple[str, int], ...]] = {}
+        for _, target, frequency in self.telex_candidates:
+            key = skeleton(target)
+            self.telex_by_skeleton[key] = (*self.telex_by_skeleton.get(key, ()), (target, frequency))
         self.index: dict[str, set[str]] = {}
         self.folded: dict[str, set[str]] = {}
         for word in self.words:
@@ -87,6 +92,10 @@ class Corrector:
             if target not in self.words or source == target:
                 raise ValueError(f"Invalid correction rule: {source}")
 
+    def _refresh_personal_words(self) -> None:
+        # Targets the user chose are never rewritten again.
+        self.personal_words = {target.lower() for target in self.personal.replacements.values()}
+
     def protect(self, word: str) -> None:
         self.protected.add(nfc(word).casefold())
 
@@ -95,7 +104,7 @@ class Corrector:
         if self.personal_store and self.personal.learning:
             try:
                 self.personal = self.personal_store.update("undo", word)
-                self.personal_words = {target.lower() for target in self.personal.replacements.values()}
+                self._refresh_personal_words()
                 self.personal_error = ""
             except (OSError, ValueError) as exc:
                 self.personal_error = str(exc)
@@ -112,7 +121,7 @@ class Corrector:
             return
         try:
             self.personal = self.personal_store.update("auto-replace", source, target)
-            self.personal_words = {word.lower() for word in self.personal.replacements.values()}
+            self._refresh_personal_words()
             self.personal_error = ""
         except (OSError, ValueError) as exc:
             self.personal_error = str(exc)
@@ -140,7 +149,7 @@ class Corrector:
         if kind == "replace" and (personal_word(source) in self.words or personal_word(source) in self.english):
             raise ValueError("Giữ nguyên từ đã hợp lệ hoặc thuộc danh sách English.")
         self.personal = self.personal_store.update(kind, source, target, learning=learning)
-        self.personal_words = {word.lower() for word in self.personal.replacements.values()}
+        self._refresh_personal_words()
         if kind in ("forget", "replace"):
             self.protected.discard(nfc(source).lower())
         self.personal_error = ""
@@ -172,8 +181,8 @@ class Corrector:
         if not word.isascii():
             return () if len(word) < 3 or is_syllable(word) else self.candidates(word)
         # Marks left out: `khong` for `không`. Valid syllables stay suggestions only.
-        ranked = [(0, -frequency, target) for _, target, frequency in self.telex_candidates
-                  if skeleton(target) == word and (word, target) not in self.personal.dismissed_reviews]
+        ranked = [(0, -frequency, target) for target, frequency in self.telex_by_skeleton.get(word, ())
+                  if (word, target) not in self.personal.dismissed_reviews]
         if not ranked and len(word) >= 4:
             for keys, target, frequency in self.telex_candidates:
                 if not keys or keys[0] != word[0] or abs(len(keys) - len(word)) > 2:
