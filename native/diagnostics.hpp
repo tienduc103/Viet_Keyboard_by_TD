@@ -37,6 +37,8 @@ struct HostCounters {
     Count hookSlow{0}, hookMaxMicros{0}, hookReinstalls{0}, uiaRuns{0}, uiaFailures{0};
     // Watchdog lag while a higher-integrity window is in front: its input never reaches this hook.
     Count reinstallsSkipped{0};
+    // Watchdog lag while the foreground app is one VietGPT does not compose in (a VM holding input).
+    Count reinstallsSkippedPassThrough{0};
 };
 
 class ActivityLog {
