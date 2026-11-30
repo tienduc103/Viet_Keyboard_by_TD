@@ -8,7 +8,8 @@ from unittest.mock import patch
 import uuid
 
 from vietgpt.correction import Corrector
-from vietgpt.personal import PersonalData, PersonalReview, PersonalStore, decode_personal, encode_personal
+from vietgpt.personal import (PersonalData, PersonalReview, PersonalStore, SEAL_MAGIC, decode_personal,
+                              encode_personal, unseal_personal)
 from vietgpt.session import TypingSession
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -200,6 +201,34 @@ class PersonalTests(unittest.TestCase):
         self.assertTrue(corrector.personal_error)
         with self.assertRaises(ValueError):
             self.store.update("protect", "tôii")
+        self.assertEqual(self.store.path.read_bytes(), bad)
+
+    def test_file_is_encrypted_at_rest(self):
+        self.store.update("protect", "tôii")
+        self.store.update("replace", "nguoif", "người")
+        raw = self.store.path.read_bytes()
+        self.assertTrue(raw.startswith(SEAL_MAGIC))
+        for secret in ("tôii", "nguoif", "người", "VietGPT-Personal\t1"):
+            self.assertNotIn(secret.encode("utf-8"), raw)
+        self.assertEqual(self.store.load().protected, {"tôii"})
+
+    def test_plain_legacy_file_is_read_then_sealed(self):
+        plain = encode_personal(PersonalData(protected={"tôii"}))
+        self.store.path.write_bytes(plain)
+        self.assertEqual(self.store.load().protected, {"tôii"})
+        self.store.update("ensure")  # No change in content, but the plain file is re-saved sealed.
+        raw = self.store.path.read_bytes()
+        self.assertTrue(raw.startswith(SEAL_MAGIC))
+        self.assertEqual(unseal_personal(raw), plain)
+
+    def test_tampered_sealed_file_is_not_overwritten(self):
+        self.store.update("protect", "tôii")
+        bad = self.store.path.read_bytes()[:-8] + b"tampered"
+        self.store.path.write_bytes(bad)
+        with self.assertRaises(ValueError):
+            self.store.load()
+        with self.assertRaises(ValueError):
+            self.store.update("protect", "đươc")
         self.assertEqual(self.store.path.read_bytes(), bad)
 
     def test_failed_atomic_replace_preserves_previous_file(self):

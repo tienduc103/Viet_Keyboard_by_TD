@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 #include "windows_core.hpp"
+#include <wincrypt.h>
 #include <condition_variable>
 #include <deque>
 #include <mutex>
@@ -10,6 +11,40 @@ namespace vietgpt {
 constexpr size_t PersonalMaxEntries = 1024, PersonalMaxBytes = 131072;
 // Review rows are optional hints: they stop growing here so real choices still fit.
 constexpr size_t PersonalReviewReserveBytes = 16384;
+// At rest the file is a DPAPI blob bound to the Windows user: other accounts, an offline copy of
+// the disk, a backup or a synced folder cannot read it. Any program running as the same user can,
+// so this does not protect against malware already running in the session.
+// Format: magic line, then the CryptProtectData output of the plain "VietGPT-Personal\t1" text.
+// A plain file from an older build is still read and is re-saved sealed on its next transaction.
+constexpr char PersonalSealMagic[] = "VietGPT-Personal-DPAPI\t1\n";
+constexpr size_t PersonalSealMagicSize = sizeof(PersonalSealMagic) - 1, PersonalSealOverhead = 4096;
+inline DATA_BLOB personalEntropy() {
+    static const char value[] = "VietGPT personal dictionary v1";
+    return DATA_BLOB{DWORD(sizeof(value) - 1), reinterpret_cast<BYTE*>(const_cast<char*>(value))};
+}
+inline bool personalSealed(const std::string& raw) {
+    return raw.compare(0, PersonalSealMagicSize, PersonalSealMagic) == 0;
+}
+inline std::string sealPersonal(const std::string& plain) {
+    DATA_BLOB input{DWORD(plain.size()), reinterpret_cast<BYTE*>(const_cast<char*>(plain.data()))}, output{};
+    auto entropy = personalEntropy();
+    if (!CryptProtectData(&input, L"VietGPT personal dictionary", &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output))
+        throw std::runtime_error("Cannot encrypt personal dictionary; preserving previous file");
+    std::string result(PersonalSealMagic, PersonalSealMagicSize);
+    result.append(reinterpret_cast<const char*>(output.pbData), output.cbData);
+    SecureZeroMemory(output.pbData, output.cbData); LocalFree(output.pbData);
+    return result;
+}
+inline std::string unsealPersonal(const std::string& raw) {
+    DATA_BLOB input{DWORD(raw.size() - PersonalSealMagicSize),
+                    reinterpret_cast<BYTE*>(const_cast<char*>(raw.data() + PersonalSealMagicSize))}, output{};
+    auto entropy = personalEntropy();
+    if (!CryptUnprotectData(&input, nullptr, &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output))
+        throw std::runtime_error("Cannot decrypt personal dictionary (another Windows user or machine?); preserving file");
+    std::string result(reinterpret_cast<const char*>(output.pbData), output.cbData);
+    SecureZeroMemory(output.pbData, output.cbData); LocalFree(output.pbData);
+    return result;
+}
 inline std::wstring personalWord(const std::wstring& input, bool target = false) {
     auto word = normalize(input);
     if (!target) word = lower(word);
@@ -165,7 +200,10 @@ struct PersonalHandle {
 struct PersonalStore {
     std::wstring path;
     explicit PersonalStore(std::wstring file) : path(std::move(file)) {}
-    PersonalData load() const {
+    PersonalData load() const { return load(nullptr); }
+    // sealed reports whether the file on disk was already encrypted (true when there is no file).
+    PersonalData load(bool* sealed) const {
+        if (sealed) *sealed = true;
         PersonalHandle file; file.value = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file.value == INVALID_HANDLE_VALUE) {
@@ -173,15 +211,23 @@ struct PersonalStore {
             throw std::runtime_error("Cannot read personal dictionary");
         }
         LARGE_INTEGER size{};
-        if (!GetFileSizeEx(file.value, &size) || size.QuadPart > PersonalMaxBytes || size.QuadPart < 0)
+        if (!GetFileSizeEx(file.value, &size) || size.QuadPart > PersonalMaxBytes + PersonalSealOverhead || size.QuadPart < 0)
             throw std::runtime_error("Invalid personal dictionary size");
         std::string raw(size_t(size.QuadPart), '\0'); DWORD read = 0;
         if (!ReadFile(file.value, raw.data(), DWORD(raw.size()), &read, nullptr) || read != raw.size())
             throw std::runtime_error("Cannot read complete personal dictionary");
-        return decodePersonal(raw);
+        if (!personalSealed(raw)) {
+            if (sealed) *sealed = false;
+            return decodePersonal(raw);
+        }
+        auto plain = unsealPersonal(raw);
+        auto data = decodePersonal(plain);
+        SecureZeroMemory(plain.data(), plain.size());
+        return data;
     }
     void write(const PersonalData& data) const {
-        auto raw = encodePersonal(data); auto temporary = path + L".tmp";
+        auto plain = encodePersonal(data); auto raw = sealPersonal(plain); auto temporary = path + L".tmp";
+        SecureZeroMemory(plain.data(), plain.size());
         {
             PersonalHandle file; file.value = CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
             if (file.value == INVALID_HANDLE_VALUE) throw std::runtime_error("Cannot write personal dictionary");
@@ -207,10 +253,12 @@ struct PersonalStore {
         }
         // Closing the handle releases the byte lock on every error path.
         const bool existed = GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
-        auto data = load(); const auto before = data;
+        bool sealed = true;
+        auto data = load(&sealed); const auto before = data;
         mutate(data);
-        // Nothing changed: no rewrite or flush for a word typed again.
-        if (!existed || !(data == before)) write(data);
+        // Nothing changed: no rewrite or flush for a word typed again. A plain file from an
+        // older build is rewritten once so it is encrypted from then on.
+        if (!existed || !sealed || !(data == before)) write(data);
         return data;
     }
     PersonalData update(const PersonalMutation& mutation) const {

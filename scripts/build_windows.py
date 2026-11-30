@@ -21,7 +21,7 @@ sources = [ROOT / 'native/windows_host.cpp'] + UNIKEY_SOURCES
 cmd = [zig, 'c++', '-target', 'x86_64-windows-gnu', '-std=c++17', '-O2', '-g',
        '-DUNIKEYHOOK', '-UWIN32', '-I' + str(UNIKEY), '-municode', '-Wl,--subsystem,windows']
 cmd += [str(path) for path in sources]
-cmd += ['-luser32','-lgdi32','-lshell32','-lole32','-loleaut32','-luuid','-ladvapi32','-lnormaliz','-lwtsapi32',
+cmd += ['-luser32','-lgdi32','-lshell32','-lole32','-loleaut32','-luuid','-ladvapi32','-lnormaliz','-lwtsapi32','-lcrypt32',
         '-o', str(output)]
 subprocess.run(cmd, cwd=ROOT, env=env, check=True)
 print(f'Built {output}')

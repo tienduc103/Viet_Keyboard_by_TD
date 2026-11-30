@@ -8,7 +8,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from vietgpt.personal import PersonalStore, decode_personal
+from vietgpt.personal import SEAL_MAGIC, PersonalData, PersonalStore, decode_personal, encode_personal
 
 
 def main():
@@ -49,6 +49,9 @@ def main():
         require(decode_personal(run("--list-learned")) == store.load())
         run("--learn", "bizt", "biết")
         require(store.load().replacements == {"bizt": "biết"})
+        # Native and Python share one sealed file: no word is readable on disk.
+        raw = path.read_bytes()
+        require(raw.startswith(SEAL_MAGIC) and "bizt".encode() not in raw and "tôii".encode() not in raw)
         run("--protect-word", "bizt")
         require("bizt" not in store.load().replacements)
         run("--learn", "bizt", "biết")
@@ -72,6 +75,11 @@ def main():
         for source in ("hello", "tôi", "foo@bar", "VN30"):
             run("--learn", source, "biết", success=False)
             require(path.read_bytes() == before)
+        # A plain file from an older build: native reads it, then re-saves it sealed.
+        path.write_bytes(encode_personal(PersonalData(protected={"cũz"})))
+        run("--protect-word", "cũz")
+        raw = path.read_bytes()
+        require(raw.startswith(SEAL_MAGIC) and "cũz".encode() not in raw and store.load().protected == {"cũz"})
         path.write_bytes(b"VietGPT-Personal\t99\nprivate-fixture\n")
         before = path.read_bytes()
         run("--protect-word", "abc", success=False)

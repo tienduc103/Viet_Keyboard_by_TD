@@ -13,6 +13,55 @@ MAX_ENTRIES = 1024
 MAX_BYTES = 131072
 # Review rows are optional hints: they stop growing here so real choices still fit.
 REVIEW_RESERVE_BYTES = 16384
+# Same envelope as native/personal_store.hpp: a magic line, then a DPAPI blob bound to the
+# Windows user. Plain files from older builds are read and re-saved sealed on the next update.
+SEAL_MAGIC = b"VietGPT-Personal-DPAPI\t1\n"
+SEAL_OVERHEAD = 4096
+_SEAL_ENTROPY = b"VietGPT personal dictionary v1"
+_SEAL_DESCRIPTION = "VietGPT personal dictionary"
+
+
+def _dpapi(data: bytes, protect: bool) -> bytes:
+    import ctypes
+    from ctypes import wintypes
+
+    class Blob(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    def blob(value: bytes):
+        buffer = ctypes.create_string_buffer(value, len(value))
+        return Blob(len(value), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_char))), buffer
+
+    crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    source, _keep_source = blob(data)
+    entropy, _keep_entropy = blob(_SEAL_ENTROPY)
+    output = Blob()
+    ui_forbidden = 0x1
+    if protect:
+        ok = crypt32.CryptProtectData(ctypes.byref(source), _SEAL_DESCRIPTION, ctypes.byref(entropy),
+                                      None, None, ui_forbidden, ctypes.byref(output))
+    else:
+        ok = crypt32.CryptUnprotectData(ctypes.byref(source), None, ctypes.byref(entropy),
+                                        None, None, ui_forbidden, ctypes.byref(output))
+    if not ok:
+        raise ValueError("Không mã hoá được từ điển cá nhân; giữ file cũ." if protect else
+                         "Không giải mã được từ điển cá nhân (khác tài khoản Windows hoặc khác máy?); không ghi đè.")
+    try:
+        return ctypes.string_at(output.pbData, output.cbData)
+    finally:
+        ctypes.memset(ctypes.cast(output.pbData, ctypes.c_void_p), 0, output.cbData)
+        kernel32.LocalFree(ctypes.cast(output.pbData, ctypes.c_void_p))
+
+
+def seal_personal(plain: bytes) -> bytes:
+    return SEAL_MAGIC + _dpapi(plain, True)
+
+
+def unseal_personal(raw: bytes) -> bytes:
+    """Plain bytes for either format; legacy plain files pass through unchanged."""
+    return _dpapi(raw[len(SEAL_MAGIC):], False) if raw.startswith(SEAL_MAGIC) else raw
 
 
 def default_state_dir() -> Path:
@@ -127,10 +176,19 @@ class PersonalStore:
     def load(self) -> PersonalData:
         try:
             with self.path.open("rb") as stream:
-                raw = stream.read(MAX_BYTES + 1)
+                raw = stream.read(MAX_BYTES + SEAL_OVERHEAD + 1)
         except FileNotFoundError:
             return PersonalData()
-        return decode_personal(raw)
+        if len(raw) > MAX_BYTES + SEAL_OVERHEAD:
+            raise ValueError("Từ điển cá nhân vượt giới hạn dung lượng.")
+        return decode_personal(unseal_personal(raw))
+
+    def sealed_on_disk(self) -> bool:
+        try:
+            with self.path.open("rb") as stream:
+                return stream.read(len(SEAL_MAGIC)) == SEAL_MAGIC
+        except FileNotFoundError:
+            return True
 
     @contextmanager
     def _lock(self):
@@ -158,6 +216,7 @@ class PersonalStore:
         with self._lock():
             data = self.load() # Merge with latest choices from other processes.
             existed = self.path.exists()
+            sealed = self.sealed_on_disk()
             before = copy.deepcopy(data)
             if kind in ("undo", "auto-replace", "review") and not data.learning:
                 return data
@@ -197,9 +256,9 @@ class PersonalStore:
                 data.learning = bool(learning)
             elif kind != "ensure":
                 raise ValueError("Unknown personal operation")
-            if existed and data == before:
+            if existed and sealed and data == before:
                 return data  # Nothing changed: no rewrite or flush for a repeated word.
-            raw = encode_personal(data)
+            raw = seal_personal(encode_personal(data))  # A plain legacy file is re-saved sealed.
             temporary = self.path.with_name(self.path.name + ".tmp")
             with temporary.open("wb") as stream:
                 stream.write(raw)
