@@ -51,7 +51,7 @@ Báo cáo đầy đủ nằm trong hội thoại của phiên 89. Đã sửa:
 - **Biến ghi đè:** `VIETGPT_STATE_DIR`, `VIETGPT_LEGACY_STATE_DIR`, `VIETGPT_PERSONAL_FILE` bị bỏ qua khi integrity >= High (`overrideValue`).
 - **Phím injected:** phím có `LLKHF_INJECTED` từ chương trình khác vẫn được gõ nhưng không bao giờ được học (undo, cặp tự sửa, hàng chờ). Harness tích hợp vẫn học như cũ.
 - **Loại trừ terminal:** thêm `mintty.exe`, `putty.exe`, `kitty.exe`, `alacritty.exe`, `wezterm-gui.exe`.
-- **CI:** `permissions: contents: read`, `persist-credentials: false`. Cần ghim action theo SHA trước lần push đầu.
+- **CI:** `permissions: contents: read`, `persist-credentials: false`. Đã ghim action theo SHA (30/11): `actions/checkout` v4.4.0 `11d5960a…`, `actions/setup-python` v5.6.0 `a26af69b…`, giữ major cũ để không đổi hành vi; đã có v7 nhưng chưa nâng. CI chưa chạy lần nào vì repo chưa push.
 
 Kiểm thử trên `build-next-89\VietGPT.exe` SHA256 `8e79f1d753b1be42b60b99ff6ffcc60e92dfbb0df0dd0f4ecf62654dc01a42f7` (source `windows_host.cpp` `15c2765e…`, gồm cả thay đổi của phiên a6 và 62): build exit 0; native self-test 3.389; vendor 19; Python 67; personal 64; log 8 + 18. Chạy elevated qua UAC thì `--diagnostics` bỏ qua hai biến ghi đè và giữ state ở `%LOCALAPPDATA%\VietGPT`.
 
