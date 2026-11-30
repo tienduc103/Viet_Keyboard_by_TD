@@ -1,10 +1,16 @@
 name: Windows MVP
 on: [push, pull_request]
+# Read-only token: the job builds and tests, it never writes to the repository.
+permissions:
+  contents: read
 jobs:
   windows:
     runs-on: windows-latest
     steps:
+      # Pin third-party actions to a commit SHA before the first push (tags can move).
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

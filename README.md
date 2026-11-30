@@ -40,7 +40,7 @@ Caps Lock vẫn dùng được với Telex/VNI: `TOOI` → `TÔI` và `DDUOWCJ` 
 | `Go loi tat Windows.cmd` | Thoát/gỡ shortcut thuộc exe này, giữ source và thiết lập |
 | `Mo VietGPT.cmd` | Mở demo Python/Tk để phát triển correction |
 | `Kiem tra.cmd` | Kiểm tra vendor, Python regression, host và TSF self-test |
-| `Cai bo go TSF thu nghiem.cmd` | Đăng ký TSF preview bằng UAC; không tự bật profile |
+| `Cai bo go TSF thu nghiem.cmd` | Chép TSF preview vào `%ProgramFiles%\VietGPT` rồi đăng ký bằng UAC; không tự bật profile |
 | `Go bo go TSF thu nghiem.cmd` | Gỡ đăng ký TSF preview bằng UAC |
 
 Từ PowerShell, chạy các lệnh sau **tại thư mục dự án**:

@@ -35,6 +35,8 @@ struct HostCounters {
     Count policyDenied{0}, policyStale{0}, policyOtherFocus{0};
     Count midWordResets{0}, focusEventsIgnored{0}, injected{0}, injectFailed{0}, foregroundRaces{0}, hookExceptions{0};
     Count hookSlow{0}, hookMaxMicros{0}, hookReinstalls{0}, uiaRuns{0}, uiaFailures{0};
+    // Watchdog lag while a higher-integrity window is in front: its input never reaches this hook.
+    Count reinstallsSkipped{0};
 };
 
 class ActivityLog {

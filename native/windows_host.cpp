@@ -12,6 +12,7 @@
 #include <shlobj.h>
 #include <uiautomation.h>
 #include <oleacc.h>
+#include <wtsapi32.h>
 #include <atomic>
 #include <thread>
 #include <chrono>
@@ -139,13 +140,13 @@ void applyPersonal(const PersonalData& data) {
         composition.leftContext.clear();
 }
 void queueUndoLearning(const std::wstring& word) {
-    if ((testOnly && !integrationLearningTest) || !personalData.learning || word.empty() || word.size() > 32) return;
+    if ((testOnly && !integrationLearningTest) || elevatedHost || !personalData.learning || word.empty() || word.size() > 32) return;
     if (pendingLearning.size() >= 64) { learningQueueOverflow = true; PostMessageW(hostWindow, PersonalFlush, 0, 0); return; }
     pendingLearning.push_back({PersonalOp::Undo, normalize(word)});
     PostMessageW(hostWindow, PersonalFlush, 0, 0);
 }
 void queueAutomaticPair(const std::wstring& source, const std::wstring& target) {
-    if ((testOnly && !integrationLearningTest) || !personalData.learning) return;
+    if ((testOnly && !integrationLearningTest) || elevatedHost || !personalData.learning) return;
     try {
         auto normalizedSource = personalWord(source), normalizedTarget = personalWord(target, true);
         if (normalizedSource == normalizedTarget) return;
@@ -164,7 +165,7 @@ void queueAutomaticPair(const std::wstring& source, const std::wstring& target) 
     }
 }
 void queueSuspicion(const std::wstring& source, const std::wstring& suggestion, const std::wstring& context) {
-    if ((testOnly && !integrationLearningTest) || !personalData.learning || source.empty() || suggestion.empty()) return;
+    if ((testOnly && !integrationLearningTest) || elevatedHost || !personalData.learning || source.empty() || suggestion.empty()) return;
     if (pendingLearning.size() >= 64) { learningQueueOverflow = true; PostMessageW(hostWindow, PersonalFlush, 0, 0); return; }
     try {
         PersonalMutation mutation{PersonalOp::Review, personalWord(source), personalWord(suggestion, true)};
@@ -187,6 +188,9 @@ std::atomic<bool> workerRunning{true};
 std::atomic<DWORD> lastHookTick{0};
 std::atomic<ULONGLONG> lastKeyTick{0};
 std::atomic<bool> workerIdle{false};
+// While the session is locked nobody can type into an app, so the idle worker sleeps
+// until unlock (or a focus change/key) wakes it instead of polling the foreground app.
+std::atomic<bool> sessionLocked{false};
 HANDLE workerWake{};
 char hookErrorText[96]{};
 ULONGLONG permitAge() {
@@ -251,9 +255,15 @@ std::wstring environmentValue(const wchar_t* name) {
     return size && size < 32768 ? std::wstring(value, size) : std::wstring();
 }
 bool fileExists(const std::wstring& path) { return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES; }
+DWORD hostIntegrity();
+// Test/dev path overrides. An elevated host ignores them: its environment comes from
+// HKCU\Environment, which a normal-privilege process can change.
+std::wstring overrideValue(const wchar_t* name) {
+    return hostIntegrity() >= SECURITY_MANDATORY_HIGH_RID ? std::wstring() : environmentValue(name);
+}
 // One per-user location: every copy of the exe and both privilege levels share one store.
 std::wstring resolveStateDirectory() {
-    auto configured = environmentValue(L"VIETGPT_STATE_DIR");
+    auto configured = overrideValue(L"VIETGPT_STATE_DIR");
     if (!configured.empty()) return configured;
     PWSTR folder{}; std::wstring result;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &folder))) result = std::wstring(folder) + L"\\VietGPT";
@@ -265,7 +275,7 @@ struct LegacyImport { bool imported = false; PersonalAudit audit; std::string er
 LegacyImport importLegacyState(const std::wstring& personalFile) {
     LegacyImport result;
     CreateDirectoryW(stateDirectory.c_str(), nullptr);
-    auto legacyDirectory = environmentValue(L"VIETGPT_LEGACY_STATE_DIR");
+    auto legacyDirectory = overrideValue(L"VIETGPT_LEGACY_STATE_DIR");
     if (legacyDirectory.empty()) legacyDirectory = moduleDirectory() + L"\\..\\state";
     const auto legacyPersonal = legacyDirectory + L"\\personal.tsv", legacySettings = legacyDirectory + L"\\windows.ini";
     if (!fileExists(settingsFile) && fileExists(legacySettings)) CopyFileW(legacySettings.c_str(), settingsFile.c_str(), TRUE);
@@ -279,6 +289,9 @@ LegacyImport importLegacyState(const std::wstring& personalFile) {
     return result;
 }
 void saveSettings() {
+    // %LOCALAPPDATA%\VietGPT is controlled by normal-privilege processes; a junction there
+    // would turn an elevated write into a write anywhere. The elevated host keeps settings in RAM.
+    if (elevatedHost) return;
     WritePrivateProfileStringW(L"VietGPT", L"enabled", enabled ? L"1" : L"0", settingsFile.c_str());
     WritePrivateProfileStringW(L"VietGPT", L"method", method ? L"vni" : L"telex", settingsFile.c_str());
     WritePrivateProfileStringW(L"VietGPT", L"autocorrect", composition.automatic ? L"1" : L"0", settingsFile.c_str());
@@ -317,7 +330,9 @@ bool processAllowed(DWORD pid, std::wstring* processName = nullptr) {
     name = name.substr(name.find_last_of(L"\\/") + 1);
     if (processName) *processName = name;
     static const std::set<std::wstring> excluded{L"windowsterminal.exe", L"cmd.exe", L"powershell.exe", L"pwsh.exe",
-        L"conhost.exe", L"openconsole.exe", L"wsl.exe", L"mstsc.exe", L"credentialuibroker.exe", L"logonui.exe"};
+        L"conhost.exe", L"openconsole.exe", L"wsl.exe", L"mstsc.exe", L"credentialuibroker.exe", L"logonui.exe",
+        // Terminals: hidden password prompts (sudo, ssh) look like ordinary text input.
+        L"mintty.exe", L"putty.exe", L"kitty.exe", L"alacritty.exe", L"wezterm-gui.exe"};
     return !excluded.count(name);
 }
 
@@ -659,7 +674,7 @@ void accessibilityWorker() {
             // Nobody is typing: stop waking the focused app 28 times a second. The flag goes
             // up before the epoch is read again, so a focus event either sees it or is seen.
             workerIdle.store(true);
-            if (epoch == focusEpoch.load()) WaitForSingleObject(workerWake, IdlePollMs);
+            if (epoch == focusEpoch.load()) WaitForSingleObject(workerWake, sessionLocked.load() ? INFINITE : IdlePollMs);
             workerIdle.store(false);
         } else std::this_thread::sleep_for(std::chrono::milliseconds(ActivePollMs));
     }
@@ -782,6 +797,10 @@ LRESULT CALLBACK keyboard(int code, WPARAM message, LPARAM data) {
     HookTimer timer;
     auto key = reinterpret_cast<KBDLLHOOKSTRUCT*>(data);
     if (key->dwExtraInfo == InjectionTag) return CallNextHookEx(keyboardHook, code, message, data);
+    // Keys sent by another program (password manager auto-type, remote tools) are still
+    // composed, but never learned: they may be a password typed into an unrecognised field.
+    // The integration harness drives typing with SendInput and must keep exercising learning.
+    const bool foreignInjected = (key->flags & LLKHF_INJECTED) != 0 && !integrationTest;
     bool up = message == WM_KEYUP || message == WM_SYSKEYUP;
     if (key->vkCode < 256 && up && suppressed[key->vkCode]) { suppressed[key->vkCode] = false; return 1; }
     if (up) return CallNextHookEx(keyboardHook, code, message, data);
@@ -824,7 +843,7 @@ LRESULT CALLBACK keyboard(int code, WPARAM message, LPARAM data) {
                 ++counters.undos;
                 // A failed replacement must not swallow the key: nothing was changed.
                 if (!replace(before, after, foreground, reverseInline)) return pass();
-                queueUndoLearning(learned);
+                if (!foreignInjected) queueUndoLearning(learned);
             } else if (!composition.word.empty()) {
                 auto before = composition.word;
                 auto after = composition.backspace();
@@ -866,8 +885,8 @@ LRESULT CALLBACK keyboard(int code, WPARAM message, LPARAM data) {
                 ++counters.corrections;
                 auto source = composition.undoBefore.substr(0, composition.undoBefore.size() - 1);
                 auto target = composition.undoAfter.substr(0, composition.undoAfter.size() - 1);
-                queueAutomaticPair(source, target);
-            } else if (boundary && !composition.reviewSource.empty()) {
+                if (!foreignInjected) queueAutomaticPair(source, target);
+            } else if (boundary && !composition.reviewSource.empty() && !foreignInjected) {
                 queueSuspicion(composition.reviewSource, composition.reviewSuggestion, composition.reviewContext);
             }
         }
@@ -927,7 +946,19 @@ void logStats(const char* reason) {
         " injected=" + n(counters.injected) + " inject_failed=" + n(counters.injectFailed) +
         " foreground_races=" + n(counters.foregroundRaces) + " hook_exceptions=" + n(counters.hookExceptions) +
         " hook_slow=" + n(counters.hookSlow) + " hook_max_us=" + n(counters.hookMaxMicros) + " hook_reinstalls=" + n(counters.hookReinstalls) +
-        " uia_runs=" + n(counters.uiaRuns) + " uia_failures=" + n(counters.uiaFailures));
+        " uia_runs=" + n(counters.uiaRuns) + " uia_failures=" + n(counters.uiaFailures) +
+        " reinstalls_skipped=" + n(counters.reinstallsSkipped));
+}
+// Windows does not deliver input aimed at a higher-integrity window to this hook, so the
+// watchdog's lag there is expected, not a removed hook. A token that cannot be read counts as higher.
+bool foregroundAboveHost() {
+    DWORD pid{}; GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+    if (!pid) return false;
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) return true;
+    const bool above = integrity(process) > hostIntegrity();
+    CloseHandle(process);
+    return above;
 }
 void watchdogTick() {
     static ULONGLONG lastReinstall = 0, lastStats = GetTickCount64();
@@ -937,8 +968,9 @@ void watchdogTick() {
         const DWORD lag = input.dwTime - lastHookTick.load();
         // Signed compare: input older than the last hook call wraps to a huge DWORD.
         if (static_cast<LONG>(lag) > static_cast<LONG>(HookLagMs) && now - lastReinstall >= ReinstallGapMs) {
-            lastReinstall = now;
-            reinstallHooks("input-lag", lag);
+            // Checked again every tick, so a hook that really died is reinstalled once that window leaves.
+            if (foregroundAboveHost()) ++counters.reinstallsSkipped;
+            else { lastReinstall = now; reinstallHooks("input-lag", lag); }
         }
     }
     if (now - lastStats >= StatsEveryMs) { lastStats = now; logStats("periodic"); }
@@ -948,6 +980,13 @@ void logMode() {
                               " autocorrect=" + (composition.automatic ? "1" : "0") + " learning=" + (personalData.learning ? "1" : "0"));
 }
 void openActivityLog() {
+    // ShellExecute from an elevated host would run the HKCU file handler as administrator.
+    if (elevatedHost) {
+        MessageBoxW(hostWindow, L"VietGPT đang chạy với quyền quản trị nên không ghi nhật ký.\n"
+                                L"Chạy VietGPT bằng quyền thường để có nhật ký hoạt động.",
+                    L"Bàn phím VietGPT", MB_ICONINFORMATION);
+        return;
+    }
     const auto& file = activityLog.path();
     if (file.empty()) return;
     const auto target = fileExists(file) ? file : file.substr(0, file.find_last_of(L"\\/"));
@@ -1569,6 +1608,12 @@ LRESULT CALLBACK hostProcedure(HWND window, UINT message, WPARAM wparam, LPARAM 
         }
         return TRUE;
     }
+    if (message == WM_WTSSESSION_CHANGE) {
+        // invalidate() revokes the permit and wakes the worker, so typing after unlock gets a fresh one.
+        if (wparam == WTS_SESSION_LOCK) { sessionLocked.store(true); invalidate(); }
+        else if (wparam == WTS_SESSION_UNLOCK) { sessionLocked.store(false); invalidate(); }
+        return 0;
+    }
     if (message == WM_TIMER && wparam == WatchdogTimer) { watchdogTick(); return 0; }
     if (message == IntegrationStart) {
         if (!integrationTest || integrationStage != 0) return 0;
@@ -1629,7 +1674,7 @@ LRESULT CALLBACK hostProcedure(HWND window, UINT message, WPARAM wparam, LPARAM 
         if (LOWORD(lparam) == WM_LBUTTONUP) PostMessageW(window, WM_COMMAND, Toggle, 0);
         return 0;
     }
-    if (message == StatusMessage) return (enabled ? 1 : 0) | (method ? 2 : 0) | (composition.automatic ? 4 : 0) | (keyboardHook ? 8 : 0) | (personalData.learning ? 16 : 0) | (elevatedHost ? 32 : 0);
+    if (message == StatusMessage) return (enabled ? 1 : 0) | (method ? 2 : 0) | (composition.automatic ? 4 : 0) | (keyboardHook ? 8 : 0) | (personalData.learning && !elevatedHost ? 16 : 0) | (elevatedHost ? 32 : 0);
     if (message == WM_HOTKEY) {
         PostMessageW(window, WM_COMMAND, wparam == 1 ? Toggle : Quit, 0); return 0;
     }
@@ -2092,7 +2137,8 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
     for (int i = 1; i < argc; ++i) arguments.emplace_back(argv[i]);
     std::wstring argument = arguments.empty() ? L"" : arguments[0]; LocalFree(argv);
     wchar_t personalOverride[32768]{};
-    DWORD overrideSize = GetEnvironmentVariableW(L"VIETGPT_PERSONAL_FILE", personalOverride, 32768);
+    DWORD overrideSize = hostIntegrity() >= SECURITY_MANDATORY_HIGH_RID ? 0 :
+        GetEnvironmentVariableW(L"VIETGPT_PERSONAL_FILE", personalOverride, 32768);
     if (overrideSize >= 32768) { output("Personal path is too long\n"); return 30; }
     stateDirectory = resolveStateDirectory();
     settingsFile = stateDirectory + L"\\windows.ini";
@@ -2266,16 +2312,19 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
     }
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     CreateDirectoryW(stateDirectory.c_str(), nullptr);
+    // Elevated: read the per-user state, never write it. The folder belongs to the normal-privilege
+    // user, so a planted junction would redirect log rotation, .tmp files or settings anywhere.
+    elevatedHost = hostIntegrity() >= SECURITY_MANDATORY_HIGH_RID;
     LegacyImport legacy;
-    if (!testOnly && !overrideSize) legacy = importLegacyState(personalPath);
+    if (!testOnly && !overrideSize && !elevatedHost) legacy = importLegacyState(personalPath);
     // Tests log only into a directory they own, so they cannot mix with the user's log.
-    const bool loggingAllowed = testOnly ? !environmentValue(L"VIETGPT_STATE_DIR").empty()
-                                         : GetPrivateProfileIntW(L"VietGPT", L"logging", 1, settingsFile.c_str()) != 0;
+    const bool loggingAllowed = !elevatedHost &&
+        (testOnly ? !overrideValue(L"VIETGPT_STATE_DIR").empty()
+                  : GetPrivateProfileIntW(L"VietGPT", L"logging", 1, settingsFile.c_str()) != 0);
     if (loggingAllowed) {
         activityLog.start(logDirectory);
         installCrashLog(activityLog.path());
     }
-    elevatedHost = integrity(GetCurrentProcess()) >= SECURITY_MANDATORY_HIGH_RID;
     {
         wchar_t executable[32768]{}; GetModuleFileNameW(nullptr, executable, 32768);
         WIN32_FILE_ATTRIBUTE_DATA info{};
@@ -2335,7 +2384,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
     tray.hIcon = vietnameseIcon; wcscpy_s(tray.szTip, L"Bàn phím VietGPT");
     Shell_NotifyIconW(NIM_ADD, &tray); updateTray();
     if (!testOnly || integrationLearningTest || integrationPersonalFocusTest) {
-        personalWorker.start(personalPath, hostWindow, PersonalUpdated, personalData);
+        personalWorker.start(personalPath, hostWindow, PersonalUpdated, personalData, elevatedHost);
         if (personalError.empty()) personalWorker.submit({PersonalOp::Ensure});
         SetTimer(hostWindow, 100, 2000, nullptr);
     }
@@ -2362,6 +2411,8 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
     }
     logMode();
     SetTimer(hostWindow, WatchdogTimer, WatchdogMs, nullptr);
+    // Without it the worker simply keeps its idle poll while locked.
+    const bool sessionNotify = WTSRegisterSessionNotification(hostWindow, NOTIFY_FOR_THIS_SESSION) != FALSE;
     workerWake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     std::thread(accessibilityWorker).detach();
     if (testOnly || argument == L"--playground") openPlayground();
@@ -2377,6 +2428,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
     }
     workerRunning.store(false);
     if (workerWake) SetEvent(workerWake);
+    if (sessionNotify) WTSUnRegisterSessionNotification(hostWindow);
     UnhookWindowsHookEx(keyboardHook); UnhookWindowsHookEx(mouseHook);
     if (!testOnly || integrationLearningTest || integrationPersonalFocusTest) {
         while (!pendingLearning.empty()) { personalWorker.submit(std::move(pendingLearning.front())); pendingLearning.pop_front(); }

@@ -1,5 +1,44 @@
 # Tiến độ — Bàn phím VietGPT
 
+## Rà soát bảo mật — 30/11/2026 (phiên 89; D-01, D-02, D-03 đã duyệt)
+
+Báo cáo đầy đủ nằm trong hội thoại của phiên 89. Đã sửa:
+
+- **Quyền NTFS (D-01):** repo ở ổ D kế thừa `BUILTIN\Users:(RX,W)` từ `D:\`, nên các tài khoản `Gamer` và `CodexSandbox*` ghi được `build\VietGPT.exe` và `.cmd`, đọc được bản sao lưu chứa từ đã gõ. Đã tắt kế thừa và bỏ `Users` trên repo; 7 file do tiến trình admin tạo được đổi chủ về Tien rồi đặt lại quyền qua UAC. Quét lại: 0 file còn `Users`. Sao lưu ACL: `%LOCALAPPDATA%\VietGPT\acl-backup-repo-20261130.txt` (khôi phục: `icacls . /restore <file>` chạy trong thư mục `outputs`). Phần còn lại của `D:\Documents` vẫn cấp quyền ghi cho `Users`; chưa sửa vì nằm ngoài phạm vi đã duyệt.
+- **TSF:** `Cai/Go bo go TSF thu nghiem.cmd` gọi `scripts/tsf_register.ps1`. Script chép DLL vào `%ProgramFiles%\VietGPT`, đăng ký từ đó và gỡ đăng ký cũ trỏ vào `build\`. Đã kiểm tra parse và việc từ chối khi không có quyền admin; chưa cài thật.
+- **Host admin chỉ đọc:** không ghi log, không import legacy, không ghi `windows.ini` và personal (`PersonalWorker` có `readOnly`; thao tác ghi báo lỗi rõ ràng). Không học tự động. "Mở nhật ký" chỉ hiện thông báo, không gọi `ShellExecuteW`. Bit learning trong `--status` là 0 khi elevated.
+- **Biến ghi đè:** `VIETGPT_STATE_DIR`, `VIETGPT_LEGACY_STATE_DIR`, `VIETGPT_PERSONAL_FILE` bị bỏ qua khi integrity >= High (`overrideValue`).
+- **Phím injected:** phím có `LLKHF_INJECTED` từ chương trình khác vẫn được gõ nhưng không bao giờ được học (undo, cặp tự sửa, hàng chờ). Harness tích hợp vẫn học như cũ.
+- **Loại trừ terminal:** thêm `mintty.exe`, `putty.exe`, `kitty.exe`, `alacritty.exe`, `wezterm-gui.exe`.
+- **CI:** `permissions: contents: read`, `persist-credentials: false`. Cần ghim action theo SHA trước lần push đầu.
+
+Kiểm thử trên `build-next-89\VietGPT.exe` SHA256 `8e79f1d753b1be42b60b99ff6ffcc60e92dfbb0df0dd0f4ecf62654dc01a42f7` (source `windows_host.cpp` `15c2765e…`, gồm cả thay đổi của phiên a6 và 62): build exit 0; native self-test 3.389; vendor 19; Python 67; personal 64; log 8 + 18. Chạy elevated qua UAC thì `--diagnostics` bỏ qua hai biến ghi đè và giữ state ở `%LOCALAPPDATA%\VietGPT`.
+
+Harness phím thật trên cùng binary: `scripts/test_integration.py` 32 ca, học 17 + restart 2, log không chứa chữ đã gõ; `test_personal_focus.py` 6 ca. Đã chép vào `build\VietGPT.exe`; bản trước đó lưu ở `build-next-89\VietGPT.before-89.exe`. Host PID 37176 được mở lại qua lối tắt Startup, quyền thường, `running enabled telex autocorrect hook-ready learning-on` (30/11/2026).
+
+**Chưa xác minh:** ca VS Code terminal và dấu nhắc `sudo`, chạy host elevated thật qua launcher XArena, cài TSF thật.
+## Watchdog và polling UIA — 30/11/2026 (phiên a6, quyết định D-01 đã duyệt)
+
+Bằng chứng (log thật PID 46512, chạy từ 26/11): `hook_reinstalls` tăng từ 9 lên 173 trong sáng 30/11,
+trong khi `hook_slow=0`. Hook không bị gỡ vì chậm. Giả thuyết "cửa sổ admin ở foreground" **chỉ đúng
+một phần**: phiên f4 thấy host PID 52988 cài lại hook 3 lần trong 3 phút khi foreground là Orca, quyền
+thường. Nguyên nhân chính chưa rõ. Giả thuyết chưa kiểm: đầu vào mà `GetLastInputInfo` thấy nhưng LL hook
+không thấy (touchpad chính xác, bút, cảm ứng), hoặc luồng UI của host bị nghẽn. Từ 21:30 tới 07:30, UIA vẫn quét
+2,5 lần/giây (`uia_runs` khoảng 1,05 triệu, so với 49 nghìn phím).
+Bench lõi (-O2): chốt từ p95 1,6–3,6 µs, ca nặng nhất `duwowc` 49 µs (trước refactor của phiên 62);
+syscall trong hook khoảng 4 µs/phím.
+
+- `windows_host.cpp`: `foregroundAboveHost()`. Watchdog không cài lại hook khi cửa sổ foreground có
+  integrity cao hơn host; mỗi lần bỏ qua tăng `reinstalls_skipped` (mới, ở cuối dòng `stats`).
+  `WM_WTSSESSION_CHANGE`: khi máy khóa, worker UIA chờ `INFINITE` thay vì 400 ms; mở khóa thì
+  `invalidate()`. Đăng ký và hủy qua `WTSRegisterSessionNotification`.
+- `diagnostics.hpp`: thêm counter `reinstallsSkipped`. `build_windows.py`, `CMakeLists.txt`: thêm `wtsapi32`.
+- Kiểm thử trên `build-next-a6\VietGPT.exe`: build OK, `--self-test` 3.389 đạt, personal 64 đạt, log 8 + 18 đạt.
+  **Chưa chạy:** `test_personal_focus`, `test_integration` (cả hai cần thoát host đang dùng), unittest Python
+  (không đổi code Python). **Chưa xác minh khi chạy thật:** khóa/mở khóa máy, cửa sổ admin ở foreground.
+- Rủi ro mở rộng: `inferNovel`/`reviewSuggestion` quét tuyến tính `novelCandidates` (khoảng 65 từ).
+  Phải có chỉ mục (nhóm theo chữ đầu và độ dài, hoặc kiểu SymSpell) trước khi nạp từ điển lớn.
+
 ## Refactor hiệu năng lõi và sửa lỗi Backspace (D-02) — 30/11/2026 (phiên 62)
 
 Commit refactor `97d9c9a`, commit sửa lỗi ngay sau. Sao lưu trước khi sửa: `.cache/backups/pre-refactor-2026-11-30/`.
@@ -28,14 +67,50 @@ Công cụ đối chiếu và corpus: `.cache/refactor-parity-2026-11-30/`.
   vendor 19, Python 67, native 5.294, TSF 8, personal 64, log 8 + 18.
   **Chưa chạy:** `test_personal_focus.py`, `test_integration.py` (cần thoát host, giữ foreground).
   Chưa thay `build\VietGPT.exe` đang chạy. Chưa gõ thử trong ứng dụng thật.
+- **D-03 (người dùng chọn A):** chờ phiên a6 và 89 commit xong, rồi triển khai một lần: build, `Kiem tra.cmd`,
+  `test_integration.py`, thay `build\VietGPT.exe`, cập nhật hash. Trạng thái: Approved, chưa Implemented.
 - Chưa làm (đề xuất): tách `windows_host.cpp` thành module (phiên ea đang thử ở bản sao riêng);
   RAII cho COM; đưa công cụ đối chiếu C++/Python vào `Kiem tra.cmd`; chuỗi balloon của `failInput()`
   báo sai nguyên nhân khi lỗi là ngoại lệ engine.
 
+## Commit Git đầu tiên và lối tắt Startup sang ổ D — 30/11/2026 (phiên f4)
+
+Người dùng duyệt cả hai việc.
+
+- **Git:** commit đầu tiên `1c394176e4de2797ce45daa6840340b4dcac4e68` trên `master`, 104 tệp: 103 tệp
+  trùng từng byte với `outputs\Ban phim VietGPT-MVP.zip` (21:01 ngày 05/11; gói có thêm 3 binary) và
+  `.gitattributes` `* -text`. Git không đổi kiểu xuống dòng vì `.cmd` cần CRLF và
+  `scripts/verify_vendor.py` kiểm SHA256 mã vendor. Bốn tệp phiên 62 đang sửa lấy từ bản sao lưu của
+  phiên đó, đã đối chiếu với gói ZIP.
+- **Startup:** `Ban phim VietGPT.lnk` trỏ tới `build\VietGPT.exe` ở ổ D, thư mục làm việc `build\`,
+  các trường khác giữ nguyên; bản cũ ở `.cache/backups/startup-shortcut-2026-11-30`. Host mở lại qua
+  chính lối tắt này lúc 13:56:26: PID 52988, `elevated=0`,
+  `running enabled telex autocorrect hook-ready learning-on`. Exe trùng hash ở ổ C đã vào Thùng rác;
+  `state\` ở ổ C giữ nguyên.
+- **Khi build:** host đang chạy khóa `build\VietGPT.exe`. Build ra chỗ khác bằng `VG_HOST_OUTPUT`, chỉ
+  thay exe sau `--quit` rồi mở lại host. Không chép sang ổ C nữa.
+- **Lỗi Backspace phiên 62 ghi ở trên:** `raw = word` có từ trước 05/11, nhưng nhánh `wasLiteral` thêm
+  ngày 05/11 (sửa `literal` kẹt) cho `engine.compose(raw)` chạy thêm sau khi xóa ký hiệu `@ / \ _ = < > \``.
+  Ví dụ `aac` Backspace `@` Backspace `oo` đi đúng nhánh này. Log 05–30/11 (26 lần host chạy thật,
+  13 lần quyền admin) không có dòng ERROR và `hook_exceptions=0`, tức lỗi chưa lần nào làm hook ném
+  ngoại lệ khi dùng thật; chữ sai thì log không thấy được. **Quyết định D-02** (người dùng duyệt
+  30/11): phiên 62 sửa thành bước riêng sau refactor, có test hồi quy; đã chuyển phân tích cho phiên đó.
+  Phiên 62 đã sửa và commit `cff8ba4`.
+- **Quyết định D-04** (người dùng duyệt 30/11): phiên 89 đưa bản sửa D-02 vào bộ gõ đang dùng. Khi a6 và 89
+  xong, build một bản từ cây làm việc, không build từ riêng `cff8ba4` vì sẽ mất các sửa chưa commit của 89.
+  Chạy `Kiem tra.cmd`, `test_integration.py`, `test_personal_focus.py`, thay `build\VietGPT.exe`, giữ bản cũ.
+  Số quyết định đang trùng giữa các phiên: D-01 của a6 là watchdog, D-01 của 89 là quyền NTFS; 89 cũng có
+  D-02 riêng. Khi nhắc tới quyết định, ghi kèm tên phiên.
+- **Watchdog** (phiên a6 đang xử lý, mục trên cùng): host mới PID 52988 cài lại hook 3 lần trong
+  3 phút đầu (`lag_ms` 4828, 5125, 20047), trong khi cửa sổ foreground lúc kiểm tra (13:59:30) là Orca,
+  không chạy quyền admin. Giả thuyết foreground admin không giải thích được các lần này. Chưa kiểm
+  giả thuyết khác: đầu vào mà `GetLastInputInfo` thấy nhưng LL hook không thấy, ví dụ cuộn bằng
+  touchpad trong app Chromium/Electron. Bộ đếm của host 26–30/11 lên 176 lúc thoát.
+
 ## Rà soát và nâng cấp host 0.3.0 — 05/11/2026
 
 Yêu cầu: rà soát lỗi, trả lời ứng dụng có file log không, đánh giá và nâng cấp.
-Trạng thái mới nhất của repo là mục này; phần dưới là lịch sử theo phiên.
+Mục tổng kết bản 0.3.0; các mục phía trên là việc làm sau đó, phần dưới là lịch sử theo phiên.
 
 **Lỗi đã tìm thấy và sửa** (số đo bằng công cụ gắn với lõi C++, corpus là văn xuôi trong
 docs cộng từ thông dụng, không phải đo độc lập trên văn bản người dùng):

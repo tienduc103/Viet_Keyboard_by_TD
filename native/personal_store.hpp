@@ -266,8 +266,10 @@ class PersonalWorker {
     std::thread thread;
     bool stopping = false;
 public:
-    void start(const std::wstring& path, HWND target, UINT message, const PersonalData& initial) {
-        thread = std::thread([this, path, target, message, initial]() {
+    // readOnly: an elevated host only reloads. Its state folder is writable by normal-privilege
+    // processes, so writing there as administrator could be redirected by a junction.
+    void start(const std::wstring& path, HWND target, UINT message, const PersonalData& initial, bool readOnly = false) {
+        thread = std::thread([this, path, target, message, initial, readOnly]() {
             PersonalStore store(path); auto last = initial; std::string lastError;
             for (;;) {
                 PersonalMutation command;
@@ -277,8 +279,11 @@ public:
                     if (commands.empty() && stopping) break;
                     command = std::move(commands.front()); commands.pop_front();
                 }
+                if (readOnly && command.kind == PersonalOp::Ensure) continue;
                 PersonalResult result; result.kind = command.kind; result.source = command.source;
                 try {
+                    if (readOnly && command.kind != PersonalOp::Reload)
+                        throw std::runtime_error("Administrator host is read-only; choice not saved. Run VietGPT without admin rights to save.");
                     result.data = command.kind == PersonalOp::Reload ? store.load() : store.update(command);
                     if (command.kind == PersonalOp::Reload && result.data == last && lastError.empty()) continue;
                     last = result.data; lastError.clear();

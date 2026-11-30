@@ -169,7 +169,7 @@ không cần một cách nhập riêng nếu ứng dụng tuân thủ TSF; edito
 cần kiểm thử và có thể cần fallback có giới hạn.
 
 Build bằng `scripts/build_tsf.py`, smoke test bằng `scripts/test_tsf.py`.
-`Cai bo go TSF thu nghiem.cmd` đăng ký COM/profile và hiện hộp UAC;
+`Cai bo go TSF thu nghiem.cmd` hiện hộp UAC, chép DLL vào `%ProgramFiles%\VietGPT` rồi đăng ký COM/profile từ đó (`scripts/tsf_register.ps1`). Không đăng ký từ `build\`: mọi tiến trình dùng TSF, kể cả tiến trình admin, đều nạp DLL này, nên đường dẫn phải chỉ admin ghi được;
 `Go bo go TSF thu nghiem.cmd` gỡ đăng ký. Đăng ký không tự chọn profile làm
 bộ gõ hiện hành. Preview hiện chỉ có Telex, chưa có language-bar UI, VNI,
 per-app mode, chữ ký số hoặc kiểm thử gõ thật trên Office/Chromium/Notepad++.
