@@ -32,7 +32,14 @@ translation unit, nên script build/CMake không cần đổi nguồn.
   giống exe f2e087e. Host của người dùng được thoát khoảng 1 phút để chạy harness rồi mở lại
   lúc 14:42 từ `build\VietGPT.exe` ở ổ D, `running enabled telex autocorrect hook-ready learning-on`.
 - Chưa xác minh: gõ thử trong ứng dụng thật trên exe này; CMake/MSVC chưa build.
-- Chưa merge vào `master`: chờ người dùng duyệt. Exe ở `build\` của repo chính chưa thay.
+- **Đã merge và triển khai (người dùng duyệt "merge và thay exe ngay", 14:54):** `master` fast-forward tới
+  `16dd5a9` (gồm D-03 của a6). `build\VietGPT.exe` build từ `16dd5a9`, SHA256
+  `1fd1b3197a623cbb4253620b0e5e9b1499ee2a3dee754875bde1e77ea3ce10d1`, thay bản `96b22f89…` của mục
+  "Triển khai chung"; bản cũ lưu ở `build-next-ea\VietGPT.before-16dd5a9.exe`. Kiểm thử trên exe này:
+  native 5.294, vendor 19, Python 67, TSF 8, personal 64, log 8 + 18, focus 6, `test_integration.py`
+  32 ca + học 17 + restart 2. Host PID 43932, quyền thường, `running enabled telex autocorrect hook-ready
+  learning-on`; log `personal.loaded protect=42 replace=11 review=143 dismiss=3`, không có ERROR.
+  Khôi phục: `VietGPT.exe --quit`, chép bản `before-16dd5a9` về `build\VietGPT.exe`, mở lại.
 
 ## Rà soát bảo mật — 30/11/2026 (phiên 89; D-01, D-02, D-03 đã duyệt)
 
