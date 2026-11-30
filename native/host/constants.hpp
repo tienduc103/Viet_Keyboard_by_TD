@@ -16,6 +16,9 @@ constexpr UINT PolicyStatus = WM_APP + 7;
 // Allowed through UIPI: a normal-privilege CLI can reach a host started as administrator.
 constexpr UINT QuitRequest = WM_APP + 8;
 constexpr UINT LogEvent = WM_APP + 9;
+// Rank review suggestions queued by the hook, after its callback returned.
+constexpr UINT ReviewCompute = WM_APP + 10;
+constexpr size_t ReviewQueueLimit = 16;
 enum LogEventKind : WPARAM { LogInputFailed = 1, LogHookException = 2 };
 constexpr char HostVersion[] = "0.3.0";
 // The accessibility worker polls fast only while the user types. A permit stays valid

@@ -158,6 +158,7 @@ std::optional<int> runCommand(const LaunchContext& launch) {
     if (isPersonalCommand(argument)) return runPersonalCommand(launch);
     if (argument == L"--self-test") return selfTest();
     if (argument == L"--benchmark-context") return benchmarkContext();
+    if (argument == L"--benchmark-boundary") return benchmarkBoundary();
     if (argument == L"--inspect-focus") return inspectFocus();
     if (argument == L"--start-integration") return startIntegration();
     if (argument == L"--install" || argument == L"--uninstall") return runShortcutCommand(argument);

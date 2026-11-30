@@ -146,7 +146,8 @@ LRESULT CALLBACK keyboard(int code, WPARAM message, LPARAM data) {
                 auto target = composition.undoAfter.substr(0, composition.undoAfter.size() - 1);
                 if (!foreignInjected) queueAutomaticPair(source, target);
             } else if (boundary && !composition.reviewSource.empty() && !foreignInjected) {
-                queueSuspicion(composition.reviewSource, composition.reviewSuggestion, composition.reviewContext);
+                if (composition.deferReview) deferSuspicion(composition.reviewSource, composition.reviewContext);
+                else queueSuspicion(composition.reviewSource, composition.reviewSuggestion, composition.reviewContext);
             }
         }
         if (key->vkCode < 256) suppressed[key->vkCode] = true;

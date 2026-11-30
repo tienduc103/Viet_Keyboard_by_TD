@@ -69,4 +69,20 @@ void queueSuspicion(const std::wstring& source, const std::wstring& suggestion, 
         // Only validated, bounded tokens/context may enter the review queue.
     }
 }
+// Hook side: remember the token only; the candidate search waits for ReviewCompute.
+void deferSuspicion(const std::wstring& source, const std::wstring& context) {
+    if (!learningActive() || source.empty()) return;
+    if (pendingReviews.size() >= ReviewQueueLimit) return; // A burst only loses optional review rows.
+    pendingReviews.push_back({source, context});
+    PostMessageW(hostWindow, ReviewCompute, 0, 0); // Extra posts find an empty queue.
+}
+// Host window side: rank with the corrector state of now, so a choice saved in between counts.
+void computePendingReviews() {
+    while (!pendingReviews.empty()) {
+        auto item = std::move(pendingReviews.front());
+        pendingReviews.pop_front();
+        auto suggestion = composition.corrector.reviewSuggestion(item.source);
+        if (!suggestion.empty()) queueSuspicion(item.source, suggestion, item.context);
+    }
+}
 }  // namespace

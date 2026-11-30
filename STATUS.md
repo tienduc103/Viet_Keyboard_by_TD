@@ -1,5 +1,14 @@
 # Tiến độ — Bàn phím VietGPT
 
+## Bộ tìm ứng viên native — 30/11/2026 (phiên db, nhánh `feature/candidate-index`, D-02/D-03 của người dùng)
+
+Chưa merge, chưa triển khai. `inferNovel`/`reviewSuggestion` tra chỉ mục symmetric-delete
+(`native/candidate_index.hpp`) thay cho duyệt tuyến tính; thêm `Corrector::suggestions(word, k)`.
+Hook chỉ đánh dấu token cần review; gợi ý được tính sau callback (`ReviewCompute`). Chi tiết, review
+và số đo: `docs/CANDIDATE_ENGINE.md`. Hành vi giống hệt master `16fa31e` trên 64.118 truy vấn.
+Kiểm thử: native 5.688, vendor 19, Python 67, TSF 8, personal 64, log 8/18, `test_candidates.py` đạt.
+Chưa chạy `test_integration.py` và `test_personal_focus.py`.
+
 ## D-03 — đo nguyên nhân hook bị cài lại — 30/11/2026 (phiên a6, người dùng đã duyệt)
 
 Bối cảnh: `hook_reinstalls` tăng nhanh cả khi foreground chạy quyền thường (phiên f4 thấy 3 lần/3 phút

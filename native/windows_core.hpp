@@ -8,6 +8,8 @@
 #include "ukengine.h"
 #undef TCHAR
 #include "generated_data.hpp"
+#include "text_metrics.hpp"
+#include "candidate_index.hpp"
 #include <algorithm>
 #include <array>
 #include <cwctype>
@@ -28,27 +30,6 @@ inline std::wstring utf8(const char* data, int length) {
     if (size) MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, data, length, result.data(), size);
     return result;
 }
-inline std::wstring normalize(const std::wstring& word) {
-    if (word.empty()) return word;
-    int size = NormalizeString(NormalizationC, word.data(), int(word.size()), nullptr, 0);
-    if (size <= 0) return word;
-    std::wstring result(size, L'\0');
-    int written = NormalizeString(NormalizationC, word.data(), int(word.size()), result.data(), size);
-    if (written <= 0) return word;
-    result.resize(written);
-    return result;
-}
-inline std::wstring lower(std::wstring text) {
-    if (!text.empty()) CharLowerBuffW(text.data(), DWORD(text.size()));
-    return text;
-}
-inline bool lowerLetters(const std::wstring& word) {
-    if (word.empty() || word.size() > 32 || word != lower(word)) return false;
-    std::vector<WORD> types(word.size());
-    if (!GetStringTypeW(CT_CTYPE1, word.data(), int(word.size()), types.data())) return false;
-    for (WORD type : types) if (!(type & C1_ALPHA)) return false;
-    return true;
-}
 inline bool uppercase(const std::wstring& raw) {
     bool letter = false;
     for (wchar_t c : raw) {
@@ -63,101 +44,6 @@ inline bool uppercaseCode(const std::wstring& raw) {
     for (wchar_t c : raw) if (c < 128 && !(c >= L'A' && c <= L'Z')) return true;
     return false;
 }
-inline bool asciiLowerWord(const std::wstring& word) {
-    if (word.size() < 4 || word.size() > 16) return false;
-    for (wchar_t c : word) if (c < L'a' || c > L'z') return false;
-    return true;
-}
-inline bool strongTelexSequence(const std::wstring& word) {
-    for (const auto* sequence : {L"aa", L"aw", L"ee", L"oo", L"ow", L"uw", L"dd"})
-        if (word.find(sequence) != std::wstring::npos) return true;
-    return false;
-}
-// Bounded optimal-string-alignment distance (adjacent swaps cost one), same as
-// vietgpt/correction.py edit_distance. Runs on the keyboard-hook thread for every
-// candidate, so the three DP rows live on the stack instead of being reallocated per row.
-inline int telexDistance(const std::wstring& a, const std::wstring& b, int limit = 2) {
-    if (a.size() > b.size() + size_t(limit) || b.size() > a.size() + size_t(limit)) return limit + 1;
-    constexpr size_t InlineWidth = 72;
-    const size_t width = b.size() + 1;
-    std::array<int, 3 * InlineWidth> inlineRows;
-    std::vector<int> heapRows;
-    int* rows = inlineRows.data();
-    if (width > InlineWidth) { heapRows.resize(3 * width); rows = heapRows.data(); }
-    int* twoBack = rows; int* previous = rows + width; int* current = rows + 2 * width;
-    for (size_t j = 0; j < width; ++j) previous[j] = int(j);
-    for (size_t i = 1; i <= a.size(); ++i) {
-        current[0] = int(i);
-        for (size_t j = 1; j < width; ++j) {
-            const int cost = a[i - 1] == b[j - 1] ? 0 : 1;
-            int value = std::min({previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost});
-            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1])
-                value = std::min(value, twoBack[j - 2] + 1);
-            current[j] = value;
-        }
-        int* recycled = twoBack; twoBack = previous; previous = current; current = recycled;
-    }
-    return std::min(previous[width - 1], limit + 1);
-}
-inline bool strongTelexEvidence(const std::wstring& source, const std::wstring& keys, int distance) {
-    if (!strongTelexSequence(source) || !strongTelexSequence(keys)) return false;
-    std::array<int, 26> difference{};
-    for (wchar_t c : source) ++difference[size_t(c - L'a')];
-    for (wchar_t c : keys) --difference[size_t(c - L'a')];
-    if (distance == 1) {
-        // A replaced letter is how English collides with keys (tool/tooi, hook/hoom);
-        // only an inserted, dropped or swapped letter is evidence of a slip.
-        return source.size() != keys.size() ||
-               std::all_of(difference.begin(), difference.end(), [](int count) { return count == 0; });
-    }
-    if (distance != 2 || source.size() != keys.size() + 1) return false;
-    int extra = 0;
-    for (int count : difference) { if (count < 0) return false; extra += count; }
-    return extra == 1;
-}
-// Letters left once Telex modifiers are ignored: drop `w`, merge aa/ee/oo/dd.
-inline std::array<int, 26> reducedLetters(const std::wstring& value) {
-    std::wstring text;
-    for (wchar_t c : value) if (c != L'w') text.push_back(c);
-    for (wchar_t letter : {L'a', L'e', L'o', L'd'}) {
-        std::wstring merged;
-        for (size_t i = 0; i < text.size(); ++i) {
-            merged.push_back(text[i]);
-            if (text[i] == letter && i + 1 < text.size() && text[i + 1] == letter) ++i;
-        }
-        text = std::move(merged);
-    }
-    std::array<int, 26> counts{};
-    for (wchar_t c : text) if (c >= L'a' && c <= L'z') ++counts[size_t(c - L'a')];
-    return counts;
-}
-// Evidence for offering a suggestion, never for applying it automatically.
-inline bool reviewTelexEvidence(const std::wstring& source, const std::wstring& keys, int distance) {
-    if (distance < 1 || distance > 2) return false;
-    auto a = reducedLetters(source), b = reducedLetters(keys);
-    int delta = 0;
-    for (size_t i = 0; i < a.size(); ++i) delta += a[i] > b[i] ? a[i] - b[i] : b[i] - a[i];
-    return delta <= 1;
-}
-inline bool asciiWord(const std::wstring& word) {
-    return std::all_of(word.begin(), word.end(), [](wchar_t c) { return c < 128; });
-}
-inline std::wstring accentSkeleton(const std::wstring& word) {
-    if (word.empty()) return word;
-    int size = NormalizeString(NormalizationD, word.data(), int(word.size()), nullptr, 0);
-    if (size <= 0) return lower(word);
-    std::wstring decomposed(size, L'\0');
-    int written = NormalizeString(NormalizationD, word.data(), int(word.size()), decomposed.data(), size);
-    if (written <= 0) return lower(word);
-    decomposed.resize(written); std::wstring result;
-    for (wchar_t c : decomposed) {
-        if (c == L'\u0111' || c == L'\u0110') { result.push_back(L'd'); continue; }
-        if (c >= L'\u0300' && c <= L'\u036f') continue;
-        result.push_back(c);
-    }
-    return lower(result);
-}
-
 // Vietnamese syllable structure: onset + rhyme + tone, no word list. Same rules as
 // vietgpt/syllable.py over data/phonotactics.json. A well-formed syllable may be a
 // different word from its neighbour (cô/có, cửa/của), so inference must not touch it.
@@ -305,14 +191,11 @@ struct Corrector {
     std::set<std::pair<std::wstring, std::wstring>> dismissedReviews;
     std::map<std::wstring, std::wstring> personalRules;
     std::map<std::wstring, std::vector<vgdata::ContextRule>> contextRules;
-    // accentSkeleton of each vgdata::novelCandidates target, same index. Computed once
-    // here (before any hook is installed) instead of once per candidate per word typed.
-    std::vector<std::wstring> candidateSkeletons;
     bool novelInference = true;
     Corrector() {
         for (const auto& entry : vgdata::contextRules) contextRules[entry.first].push_back(entry.second);
-        candidateSkeletons.reserve(std::size(vgdata::novelCandidates));
-        for (const auto& candidate : vgdata::novelCandidates) candidateSkeletons.push_back(accentSkeleton(candidate.target));
+        // Build the shared candidate index (skeletons, deletes) before any hook is installed.
+        (void)defaultCandidateIndex();
         // Build the syllable tables now (~0.1 ms) rather than on the first word boundary,
         // which runs inside the low-level keyboard hook.
         (void)syllableRules();
@@ -331,66 +214,24 @@ struct Corrector {
         // A well-formed syllable may be a different word; only an invalid token is a typo.
         if (vietnameseSyllable(word)) return word;
         if (asciiWord(word) && !asciiLowerWord(word)) return word; // Too short to be evidence.
-        if (!asciiWord(word)) {
-            const auto sourceSkeleton = accentSkeleton(word); std::wstring target; bool ambiguous = false;
-            for (size_t i = 0; i < candidateSkeletons.size(); ++i) {
-                const auto& candidate = vgdata::novelCandidates[i];
-                // Cheap string compare first; the distance only matters for the same skeleton.
-                if (candidate.target == word || candidateSkeletons[i] != sourceSkeleton ||
-                    telexDistance(word, candidate.target, 1) != 1) continue;
-                if (target.empty()) target = candidate.target;
-                else if (target != candidate.target) ambiguous = true;
-            }
-            return target.empty() || ambiguous ? word : target;
-        }
-        if (!strongTelexSequence(word)) return word;
-        int bestDistance = 3; std::wstring target; bool ambiguous = false;
-        for (const auto& candidate : vgdata::novelCandidates) {
-            if (candidate.frequency < 80 || candidate.keys.empty() || candidate.keys[0] != word[0] ||
-                candidate.keys.size() > word.size() + 2 || word.size() > candidate.keys.size() + 2) continue;
-            int distance = telexDistance(word, candidate.keys);
-            if (distance > 2 || !strongTelexEvidence(word, candidate.keys, distance)) continue;
-            if (distance < bestDistance) {
-                bestDistance = distance; target = candidate.target; ambiguous = false;
-            } else if (distance == bestDistance && target != candidate.target) ambiguous = true;
-        }
-        return target.empty() || ambiguous ? word : target;
+        return inferNovelTarget(defaultCandidateIndex(), word);
     }
-    std::wstring reviewSuggestion(const std::wstring& input) const {
+    // Cheap filters only: whether `suggestions` could return anything for this token.
+    bool reviewEligible(const std::wstring& input) const {
         auto word = lower(normalize(input));
         if (!novelInference || !lowerLetters(word) || word.size() > 16 || words.count(word) || english.count(word) ||
-            protectedWord(word) || rules.count(word) || personalRules.count(word)) return {};
-        std::vector<std::tuple<int, int, std::wstring>> ranked;
-        if (asciiWord(word)) {
-            // Marks left out: `khong` for `không`. Valid syllables stay suggestions only.
-            for (size_t i = 0; i < candidateSkeletons.size(); ++i) {
-                const auto& candidate = vgdata::novelCandidates[i];
-                if (candidateSkeletons[i] == word && !dismissedReviews.count({word, candidate.target}))
-                    ranked.emplace_back(0, -candidate.frequency, candidate.target);
-            }
-            if (ranked.empty() && asciiLowerWord(word)) {
-                for (const auto& candidate : vgdata::novelCandidates) {
-                    if (candidate.keys.empty() || candidate.keys[0] != word[0] ||
-                        candidate.keys.size() > word.size() + 2 || word.size() > candidate.keys.size() + 2) continue;
-                    int distance = telexDistance(word, candidate.keys);
-                    if (reviewTelexEvidence(word, candidate.keys, distance) && !dismissedReviews.count({word, candidate.target}))
-                        ranked.emplace_back(distance, -candidate.frequency, candidate.target);
-                }
-            }
-        } else {
-            // A well-formed word is not a suspect; two letters are chat shorthand (đc, đt).
-            if (word.size() < 3 || vietnameseSyllable(word)) return {};
-            const auto sourceSkeleton = accentSkeleton(word);
-            for (size_t i = 0; i < candidateSkeletons.size(); ++i) {
-                const auto& candidate = vgdata::novelCandidates[i];
-                int distance = telexDistance(word, candidate.target);
-                if (distance > 0 && distance <= 2 && !dismissedReviews.count({word, candidate.target}))
-                    ranked.emplace_back(distance, sourceSkeleton == candidateSkeletons[i] ? 0 : 1, candidate.target);
-            }
-        }
-        if (ranked.empty()) return {};
-        std::sort(ranked.begin(), ranked.end());
-        return std::get<2>(ranked.front());
+            protectedWord(word) || rules.count(word) || personalRules.count(word)) return false;
+        // A well-formed word is not a suspect; two letters are chat shorthand (đc, đt).
+        return asciiWord(word) || (word.size() >= 3 && !vietnameseSyllable(word));
+    }
+    // Ranked suggestions for review or a future candidate bar; never applied automatically.
+    std::vector<std::wstring> suggestions(const std::wstring& input, size_t limit = 3) const {
+        if (!reviewEligible(input)) return {};
+        return rankedSuggestions(defaultCandidateIndex(), lower(normalize(input)), dismissedReviews, limit);
+    }
+    std::wstring reviewSuggestion(const std::wstring& input) const {
+        auto best = suggestions(input, 1);
+        return best.empty() ? std::wstring{} : best.front();
     }
     std::wstring correct(const std::wstring& input, const std::vector<std::wstring>& left = {}) const {
         auto word = normalize(input);
@@ -436,6 +277,10 @@ struct Composition {
     // TSF preview leaves this off until caret/focus tracking is verified.
     bool contextual = true;
     bool automatic = true, literal = false;
+    // The hook host sets this: boundary() then only marks an eligible token in
+    // reviewSource and leaves reviewSuggestion empty, so the candidate search runs
+    // after the hook callback returns instead of while the key is held.
+    bool deferReview = false;
     // Engine state from just before the token turned literal/code. After a plain Backspace
     // `raw` holds composed text (â, đ), which cannot be replayed as keystrokes; deleting the
     // symbol/digit again restores this instead.
@@ -506,8 +351,8 @@ struct Composition {
             undoAfter = corrected + delimiter;
         } else clearUndo();
         if (corrected == finalized && delimiter == L' ' && correctable) {
-            auto suggestion = corrector.reviewSuggestion(finalized);
-            if (!suggestion.empty()) {
+            auto suggestion = deferReview ? std::wstring{} : corrector.reviewSuggestion(finalized);
+            if (deferReview ? corrector.reviewEligible(finalized) : !suggestion.empty()) {
                 reviewSource = lower(normalize(finalized)); reviewSuggestion = suggestion;
                 for (size_t i = 0; i < leftContext.size(); ++i) {
                     if (i) reviewContext += L' ';

@@ -23,7 +23,7 @@ windows_host.cpp            wWinMain: build LaunchContext, run a command or the 
     accessibility_worker    worker thread: classify focused control off the hook thread
       uia_metadata          UIA/MSAA metadata of the focused control (never text values)
     focus_inspector         --inspect-focus diagnostic
-    self_test               --self-test, --benchmark-context
+    self_test               --self-test, --benchmark-context, --benchmark-boundary
   launch.hpp                arguments, per-user paths
     storage                 state directory, legacy import, settings load/save
     platform                Win32 helpers without host state

@@ -70,6 +70,7 @@ LRESULT CALLBACK hostProcedure(HWND window, UINT message, WPARAM wparam, LPARAM 
         if (!integrationTest || integrationStage != 0) return 0;
         return SetTimer(hostWindow, IntegrationTimer, 500, nullptr) != 0;
     }
+    if (message == ReviewCompute) { computePendingReviews(); return 0; }
     if (message == PersonalFlush) {
         while (!pendingLearning.empty()) {
             if (!personalWorker.submit(std::move(pendingLearning.front()))) {

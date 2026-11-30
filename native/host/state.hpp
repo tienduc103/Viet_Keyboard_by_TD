@@ -84,4 +84,8 @@ std::atomic<bool> sessionLocked{false};
 HANDLE workerWake{};
 // Set in the hook, logged later from the host window (no user text: fixed engine messages).
 char hookErrorText[96]{};
+// Owned by learning.hpp: tokens the hook marked for review, ranked by ReviewCompute on
+// the same thread after the callback returned. Bounded, RAM only, never logged.
+struct PendingReview { std::wstring source, context; };
+std::deque<PendingReview> pendingReviews;
 }  // namespace

@@ -35,6 +35,9 @@ phiên; `README.md` lưu cách sử dụng. Cập nhật đúng tệp khi công 
 | `third_party/unikey/` | Snapshot 19 tệp upstream, engine/charset |
 | `native/bridge.cpp` | C ABI/DLL gọi engine từ Python |
 | `native/windows_core.hpp` | Composition, rule một từ/ngữ cảnh trái và Unicode delta native |
+| `native/text_metrics.hpp` | Hàm thuần: NFC, khung không dấu, khoảng cách OSA, bằng chứng Telex |
+| `native/candidate_index.hpp` | Chỉ mục ứng viên symmetric-delete, `inferNovelTarget`, gợi ý top-k; xem `docs/CANDIDATE_ENGINE.md` |
+| `native/candidate_tool.cpp` | Oracle tuyến tính, `--verify`/`--bench`; chạy qua `scripts/test_candidates.py` |
 | `native/windows_host.cpp` | Điểm ghép của host: dựng LaunchContext, chạy lệnh CLI hoặc host thường trú |
 | `native/host/` | Module của host trong cùng một translation unit: hook, SendInput, worker UIA, tray/hotkey, cửa sổ, CLI, harness, self-test. Sơ đồ lớp và quy tắc ở `native/host/README.md` |
 | `native/personal_store.hpp` | Codec UTF-8, lock/ghi nguyên tử, worker lưu lựa chọn cá nhân, kiểm toán và gộp store |

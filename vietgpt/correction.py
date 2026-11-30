@@ -169,8 +169,9 @@ class Corrector:
         pool = set(self.folded.get(skeleton(word), ()))
         for key in deletes(word):
             pool.update(self.index.get(key, ()))
+        # Rank the whole pool; cutting it alphabetically first could drop the best match.
         ranked = [(edit_distance(word, candidate), int(skeleton(word) != skeleton(candidate)),
-                   -self.words[candidate], candidate) for candidate in sorted(pool)[:256]]
+                   -self.words[candidate], candidate) for candidate in pool]
         return tuple(item[3] for item in sorted(ranked) if 0 < item[0] <= 2)[:3]
 
     def review_candidates(self, word: str) -> tuple[str, ...]:

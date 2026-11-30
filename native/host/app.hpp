@@ -213,6 +213,7 @@ int runHost(const LaunchContext& launch) {
     if (!testOnly) loadSettings();
     if (personalStoreEnabled()) loadPersonalStore();
     composition.engine.configure(method);
+    composition.deferReview = true; // Candidate search runs after the hook callback returns.
     if (auto exit = registerWindowClasses()) return *exit;
     if (auto exit = createHostWindow()) return *exit;
     // Input stalls for the whole desktop if this thread is starved while it owns the hook.

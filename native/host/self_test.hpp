@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// --self-test and --benchmark-context: native regression checks without a desktop.
+// --self-test, --benchmark-context and --benchmark-boundary: native regression checks without a desktop.
 // Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
@@ -412,10 +412,38 @@ void checkCoreTyping(CheckCounter& require) {
     custom.dismissedReviews.insert({L"nguoif", L"ng\u01b0\u1eddi"});
     require(custom.reviewSuggestion(L"nguoif").empty(), "dismissed review pair stays suppressed");
     custom.dismissedReviews.clear();
+    {   // Top-k API over the shared candidate index (docs/CANDIDATE_ENGINE.md).
+        auto ranked = custom.suggestions(L"khong");
+        require(!ranked.empty() && ranked.front() == L"không" && ranked.size() <= 3, "top-k suggestions rank the accentless word first");
+        require(custom.suggestions(L"khong", 1).size() == 1 && custom.suggestions(L"khong", 0).empty(), "top-k respects the limit");
+        require(custom.suggestions(L"tôi").empty() && custom.suggestions(L"hello").empty(), "known and English words get no suggestions");
+        for (const auto& suspect : suspects) {
+            auto best = custom.suggestions(suspect.first, 1);
+            require(!best.empty() && best.front() == custom.reviewSuggestion(suspect.first), "review suggestion is the top-1 suggestion");
+        }
+        auto variants = custom.suggestions(L"đăgn", 5);
+        std::set<std::wstring> distinct(variants.begin(), variants.end());
+        require(distinct.size() == variants.size(), "top-k suggestions are distinct");
+    }
     Composition reviewState;
     require(type(reviewState, L"tooi nguoif ") == L"t\u00f4i nguoif ", "manual review preserves uncertain word");
     require(reviewState.reviewSource == L"nguoif" && reviewState.reviewSuggestion == L"ng\u01b0\u1eddi" &&
             reviewState.reviewContext == L"t\u00f4i", "manual review captures bounded left context");
+    {   // Deferred review: the hook only marks the token; ranking later gives the same row.
+        Composition deferred; deferred.deferReview = true;
+        require(type(deferred, L"tooi nguoif ") == L"t\u00f4i nguoif ", "deferred review keeps the typed word");
+        require(deferred.reviewSource == L"nguoif" && deferred.reviewSuggestion.empty() &&
+                deferred.reviewContext == L"t\u00f4i", "deferred review marks the token without ranking");
+        require(deferred.corrector.reviewSuggestion(deferred.reviewSource) == L"ng\u01b0\u1eddi", "deferred ranking matches the synchronous suggestion");
+        for (const wchar_t* text : {L"tooi ", L"hello ", L"c\u00f4 ", L"tool "}) {
+            Composition sync, later; later.deferReview = true;
+            type(sync, text); type(later, text);
+            require(sync.reviewSource.empty() == later.corrector.reviewSuggestion(later.reviewSource).empty(),
+                    "deferred marking never adds a review row the synchronous path rejects");
+        }
+        for (const auto& word : vgdata::syllableValidCases)
+            require(corrector.reviewSuggestion(word).empty() || corrector.reviewEligible(word), "eligibility is a superset of suggestions");
+    }
     custom.personalProtected.insert(L"bizt"); require(custom.correct(L"bizt") == L"bizt", "personal protection overrides pair");
     custom.personalRules[L"t\u00f4i"] = L"bi\u1ebft"; custom.personalRules[L"hello"] = L"bi\u1ebft";
     require(custom.correct(L"t\u00f4i") == L"t\u00f4i" && custom.correct(L"hello") == L"hello", "valid/English priority over personal rule");
@@ -432,6 +460,34 @@ int selfTest() {
     } catch (...) { return 1; }
 }
 
+// Time spent inside boundary(), the part that runs in the hook callback, for
+// tokens that reach the review path. Deferred mode leaves ranking to ReviewCompute.
+int benchmarkBoundary() {
+    const std::wstring tokens[] = {L"nguoif", L"khong", L"bnafn", L"chwua", L"nesu", L"ddawgn", L"tooi", L"hello"};
+    LARGE_INTEGER frequency{}; QueryPerformanceFrequency(&frequency);
+    std::string json = "{";
+    for (bool deferred : {false, true}) {
+        Composition state; state.deferReview = deferred;
+        std::vector<double> samples;
+        for (int round = 0; round < 3000; ++round) {
+            for (const auto& token : tokens) {
+                for (wchar_t key : token) state.key(key);
+                LARGE_INTEGER start{}, end{};
+                QueryPerformanceCounter(&start);
+                state.boundary(L' ');
+                QueryPerformanceCounter(&end);
+                if (round >= 500) samples.push_back(1e6 * double(end.QuadPart - start.QuadPart) / double(frequency.QuadPart));
+                state.leftContext.clear();
+            }
+        }
+        std::sort(samples.begin(), samples.end());
+        auto at = [&](double q) { return std::to_string(samples[size_t(double(samples.size()) * q)]); };
+        json += std::string(deferred ? ",\"deferred\":" : "\"synchronous\":") + "{\"samples\":" + std::to_string(samples.size()) +
+                ",\"p50_us\":" + at(.5) + ",\"p95_us\":" + at(.95) + ",\"p99_us\":" + at(.99) + "}";
+    }
+    output(json + ",\"scope\":\"Composition::boundary only, built-in table; excludes SendInput/UIA\"}\n");
+    return 0;
+}
 int benchmarkContext() {
     Corrector corrector;
     const std::vector<std::wstring> left{L"t\u00f4i"};
