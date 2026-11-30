@@ -1,5 +1,22 @@
 # Tiến độ — Bàn phím VietGPT
 
+## a6/D-06 — watchdog bỏ qua VM đang giữ input — 30/11/2026 (phiên a6, người dùng đã duyệt)
+
+Kết quả đo của a6/D-03: cả 5 lần `hook.reinstall` có tên app (14:41–14:56) đều là `vmware.exe` (`allowed=0`).
+Lần có đủ số đo: `keyboard_age_ms=61969 mouse_age_ms=5031 input_age_ms=156 tick_gap_ms=5000`.
+Windows vẫn nhận input nhưng cả hai hook đều không thấy, còn luồng UI không nghẽn. Nghĩa là máy ảo
+giữ input; hook không chết. `reinstalls_skipped=0` suốt thời gian đó, nên không phải do cửa sổ admin.
+
+- `native/host/telemetry.hpp`: `foregroundPassThrough()`. Watchdog không cài lại hook khi permit vừa tính, đúng
+  foreground và cùng epoch, cho biết app không được sửa chữ. Thiếu permit hoặc permit đã cũ thì giữ hành vi cũ.
+  Cửa sổ test của host vẫn tính là có sửa chữ (ca 32 của harness). Thêm `reinstalls_skipped_pass_through`
+  vào dòng `stats`.
+- `native/diagnostics.hpp`: thêm counter `reinstallsSkippedPassThrough`.
+- Đánh đổi: nếu hook chết thật lúc đang ở app không sửa chữ, nó được cài lại khi quay về app sửa chữ được
+  (≤ 1 nhịp watchdog 5 s).
+- Kiểm thử `build-next-a6\VietGPT.exe` BDC2D4FB: self-test 5.294, personal 64, log 8 + 18, unittest 67.
+  Kết quả harness và triển khai: xem dòng dưới.
+
 ## Xác nhận harness phím thật trên bản đang chạy — 30/11/2026 14:58 (phiên 62, theo yêu cầu người dùng)
 
 `build\VietGPT.exe` SHA256 `1fd1b3197a623cbb4253620b0e5e9b1499ee2a3dee754875bde1e77ea3ce10d1`

@@ -24,7 +24,20 @@ void logStats(const char* reason) {
         " foreground_races=" + n(counters.foregroundRaces) + " hook_exceptions=" + n(counters.hookExceptions) +
         " hook_slow=" + n(counters.hookSlow) + " hook_max_us=" + n(counters.hookMaxMicros) + " hook_reinstalls=" + n(counters.hookReinstalls) +
         " uia_runs=" + n(counters.uiaRuns) + " uia_failures=" + n(counters.uiaFailures) +
-        " reinstalls_skipped=" + n(counters.reinstallsSkipped));
+        " reinstalls_skipped=" + n(counters.reinstallsSkipped) +
+        " reinstalls_skipped_pass_through=" + n(counters.reinstallsSkippedPassThrough));
+}
+// A VM that holds keyboard and mouse (vmware.exe, measured in a6/D-03) consumes input before this
+// hook sees it, so the watchdog lags although the hook is alive. When the policy has just denied
+// composing in the foreground app, a missed hook costs nothing there: skip. A stale or missing
+// classification keeps the old behaviour. The owned test editor composes without a permit.
+bool foregroundPassThrough() {
+    HWND foreground = GetForegroundWindow();
+    if (!foreground) return false;
+    wchar_t cls[100]{};
+    if (GetClassNameW(foreground, cls, 100) && wcscmp(cls, TestClass) == 0) return false;
+    return permitForeground.load() == foreground && permitEpoch.load() == focusEpoch.load() &&
+           permitAge() < PermitMaxAgeMs && !(permitFlags.load() & PermitAllowed);
 }
 // Windows does not deliver input aimed at a higher-integrity window to this hook, so the
 // watchdog's lag there is expected, not a removed hook. A token that cannot be read counts as higher.
@@ -68,6 +81,7 @@ void watchdogTick() {
         if (static_cast<LONG>(lag) > static_cast<LONG>(HookLagMs) && now - lastReinstall >= ReinstallGapMs) {
             // Checked again every tick, so a hook that really died is reinstalled once that window leaves.
             if (foregroundAboveHost()) ++counters.reinstallsSkipped;
+            else if (foregroundPassThrough()) ++counters.reinstallsSkippedPassThrough;
             else { lastReinstall = now; reinstallHooks("input-lag", lag, reinstallEvidence(input.dwTime, tickGap)); }
         }
     }
