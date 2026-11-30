@@ -1,5 +1,14 @@
 # Tiến độ — Bàn phím VietGPT
 
+## Mã hoá personal.tsv bằng DPAPI — 30/11/2026 17:54 (phiên 13, trước là 89; D-06 đã duyệt)
+
+RULESET: VADS 1.1 @ vads-v1.1 (7d6d2cb23d3b); preflight exit 1 (dự án chưa đăng ký VADS).
+
+- **Code (`9ab23fe`, merge fast-forward từ `feature/dpapi-personal`):** `personal.tsv` có dạng dòng `VietGPT-Personal-DPAPI\t1` cộng blob `CryptProtectData` gắn với tài khoản Windows (entropy cố định, `CRYPTPROTECT_UI_FORBIDDEN`). Native (`personal_store.hpp`) và Python (`vietgpt/personal.py`) dùng chung định dạng. File chữ thường của bản cũ vẫn đọc được và được lưu lại dạng mã hoá ở transaction kế tiếp (host làm việc này qua `Ensure` lúc khởi động). File mã hoá bị hỏng hoặc thuộc tài khoản khác thì báo lỗi và không bị ghi đè. Host admin (readOnly) chỉ đọc, không chuyển đổi file. Link thêm `crypt32`.
+- **Giới hạn:** chương trình chạy dưới cùng tài khoản vẫn giải mã được. Exe trước `9ab23fe` không đọc được file đã mã hoá: nó báo sai định dạng, giữ nguyên file và tắt từ điển cá nhân. Muốn quay về bản cũ thì cần chuyển file về chữ thường trước (dùng `vietgpt.personal.unseal_personal`).
+- **Bản sao lưu:** `personal.tsv.bak-20261105-205340` và `-205401` được mã hoá tại chỗ; mỗi file chỉ bị thay sau khi giải mã ra đúng từng byte bản gốc, ngày sửa đổi giữ nguyên. Chưa mã hoá: `state\personal.tsv` và zip trong `.cache\backups` ở repo (đã siết quyền ở D-01 của phiên 89).
+- **Kiểm thử trên `build-next-13\VietGPT.exe` = `build\VietGPT.exe` SHA256 `bcd312a1f07a5bd7738de4f1f35dfe30404818c20ca11b6a9747a4bf3c92d5bf`:** native 5.688, vendor 19, Python 70 (3 test mới: mã hoá khi lưu, chuyển file chữ thường, file bị sửa không bị ghi đè), TSF 8, personal native/Python 67 (3 kiểm tra mới), log 8 + 18, `test_integration.py` 32 + học 17 + restart 2, `test_personal_focus.py` 6.
+- **Triển khai:** bản cũ lưu ở `build-next-13\VietGPT.before-dpapi.exe` (A5D25FE0). Host PID 15840 được mở qua lối tắt Startup, quyền thường, `running enabled telex autocorrect hook-ready learning-on`; `windows.ini` giữ `log_detail=1`. `personal.tsv` thật (4.085 byte) bắt đầu bằng `VietGPT-Personal-DPAPI`, không còn dòng chữ thường. Python đọc ra protect 42, replace 11, review 143, dismiss 3, đúng bằng số log ghi trước khi chuyển (PID 17508).
 ## test_personal_focus trên BDC2D4FB và A5D25FE0 — 30/11/2026 17:53 (phiên a3, trước là 62; D-04)
 
 Theo yêu cầu người dùng. **Đạt 6/6 trên cả hai**: `build-next-a6\VietGPT.exe` `BDC2D4FB…` (build từ `fea28e2`,
