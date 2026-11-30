@@ -1,0 +1,41 @@
+{
+  "typing": [
+    {"id": "requested-sentence", "method": "telex", "keys": "tooi khoogn bieets cacs chuwx...", "expected": "tôi không biết các chữ..."},
+    {"id": "initial-capital", "method": "telex", "keys": "Tooi khoogn ", "expected": "Tôi không "},
+    {"id": "two-word-prefix", "method": "telex", "keys": "chungs ta khoogn ", "expected": "chúng ta không "},
+    {"id": "context-chain", "method": "telex", "keys": "tooi khoogn biets ", "expected": "tôi không biết "},
+    {"id": "another-typo", "method": "telex", "keys": "tooi khoongn hieeu ", "expected": "tôi không hiểu "},
+    {"id": "vni", "method": "vni", "keys": "to6i khoogn bie6t1 ", "expected": "tôi không biết "},
+    {"id": "isolated-typo", "method": "telex", "keys": "khoogn ", "expected": "khoogn "},
+    {"id": "unrelated-context", "method": "telex", "keys": "max khoogn ", "expected": "mã khoogn "},
+    {"id": "sentence-break", "method": "telex", "keys": "tooi. khoogn ", "expected": "tôi. khoogn "},
+    {"id": "repeated-spaces", "method": "telex", "keys": "tooi  khoogn ", "expected": "tôi  không "},
+    {"id": "english-break", "method": "telex", "keys": "tooi hello khoogn ", "expected": "tôi hello khoogn "},
+    {"id": "name-and-ticker", "method": "telex", "keys": "tooi Khoogn HPG ", "expected": "tôi Khoogn HPG "},
+    {"id": "code-email-url", "method": "telex", "keys": "tooi khoogn_id khoogn@example.com https://khoogn.test ", "expected": "tôi khoogn_id khoogn@example.com https://khoogn.test "},
+    {"id": "valid-word", "method": "telex", "keys": "tooi khoong ", "expected": "tôi không "},
+    {"id": "legacy-restore-parity", "method": "telex", "keys": "tooii ", "expected": "tôi "},
+    {"id": "shift-uppercase-telex", "method": "telex", "keys": "DDI DDUOWCJ TOOI VIEETJ DdI ", "expected": "ĐI ĐƯỢC TÔI VIỆT ĐI "},
+    {"id": "shift-uppercase-codes", "method": "telex", "keys": "HPG FPT VN30 BOOK TEST AT&T GAS REE VIX USA HOSE ", "expected": "HPG FPT VN30 BOOK TEST AT&T GAS REE VIX USA HOSE "},
+    {"id": "shift-uppercase-code-escape", "method": "telex", "keys": "VIx GAs ", "expected": "VĨ GÁ "},
+    {"id": "shift-uppercase-no-autocorrect", "method": "telex", "keys": "tooi KHOOGN ", "expected": "tôi KHOOGN "}
+  ],
+  "unicode": [
+    {"input": "tôi khoogn biết các chữ...", "expected": "tôi không biết các chữ..."},
+    {"input": "Tôi khoogn biết", "expected": "Tôi không biết"},
+    {"input": "chúng ta khoogn biêt", "expected": "chúng ta không biết"},
+    {"input": "tôi không hiêu", "expected": "tôi không hiểu"},
+    {"input": "tôi  khoogn biết", "expected": "tôi  không biết"},
+    {"input": "tôi. khoogn biết", "expected": "tôi. khoogn biết"},
+    {"input": "tôi\nkhoogn biết", "expected": "tôi\nkhoogn biết"},
+    {"input": "tôi\tkhoogn biết", "expected": "tôi\tkhoogn biết"},
+    {"input": "tôi hello khoogn biết", "expected": "tôi hello khoogn biết"},
+    {"input": "mã khoogn", "expected": "mã khoogn"},
+    {"input": "tôi Khoogn HPG VN30", "expected": "tôi Khoogn HPG VN30"},
+    {"input": "tôi khoogn_id khoogn@example.com https://khoogn.test", "expected": "tôi khoogn_id khoogn@example.com https://khoogn.test"},
+    {"input": "tôi 'khoogn' khoogn()", "expected": "tôi 'khoogn' khoogn()"},
+    {"input": "tôi không biết các chữ", "expected": "tôi không biết các chữ"},
+    {"input": "tôi khoong biết", "expected": "tôi khoong biết"},
+    {"input": "tôi ban nam", "expected": "tôi ban nam"}
+  ]
+}

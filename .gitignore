@@ -1,0 +1,9 @@
+build/
+.cache/
+.sentry-native/
+__pycache__/
+*.pyc
+.venv/
+*.zip
+state/
+build-next/

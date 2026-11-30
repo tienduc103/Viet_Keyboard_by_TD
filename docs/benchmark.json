@@ -1,0 +1,43 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.4",
+  "dictionary_words": 133,
+  "rules": 25,
+  "context_typo_sources": 8,
+  "engine_keystroke": {
+    "samples": 64000,
+    "p50_ms": 0.0015,
+    "p95_ms": 0.002,
+    "p99_ms": 0.0043,
+    "max_ms": 0.188
+  },
+  "boundary_correction": {
+    "samples": 16000,
+    "p50_ms": 0.0012,
+    "p95_ms": 0.0087,
+    "p99_ms": 0.0094,
+    "max_ms": 0.0567
+  },
+  "contextual_correction": {
+    "samples": 16000,
+    "p50_ms": 0.0043,
+    "p95_ms": 0.005,
+    "p99_ms": 0.0074,
+    "max_ms": 0.0877
+  },
+  "short_paragraph": {
+    "samples": 200,
+    "p50_ms": 0.1202,
+    "p95_ms": 0.135,
+    "p99_ms": 0.2053,
+    "max_ms": 0.2058
+  },
+  "scope": "Warm microbenchmark; excludes DLL loading, index construction, UI debounce/rendering and cross-app input.",
+  "native_contextual_correction": {
+    "samples": 10000,
+    "p50_ms": 0.0009,
+    "p95_ms": 0.001,
+    "p99_ms": 0.0011,
+    "scope": "Warm native contextual corrector; excludes hook/UIA/SendInput/render"
+  }
+}

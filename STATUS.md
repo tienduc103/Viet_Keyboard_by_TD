@@ -1,0 +1,932 @@
+# Tiến độ — Bàn phím VietGPT
+
+## Rà soát và nâng cấp host 0.3.0 — 05/11/2026
+
+Yêu cầu: rà soát lỗi, trả lời ứng dụng có file log không, đánh giá và nâng cấp.
+Trạng thái mới nhất của repo là mục này; phần dưới là lịch sử theo phiên.
+
+**Lỗi đã tìm thấy và sửa** (số đo bằng công cụ gắn với lõi C++, corpus là văn xuôi trong
+docs cộng từ thông dụng, không phải đo độc lập trên văn bản người dùng):
+
+| Lỗi | Bằng chứng | Sửa |
+|---|---|---|
+| Tự đổi từ hợp lệ: `cô→có`, `cửa→của`, `đừng→đúng`, `mời→mới`, `nam→năm` | 85/813 từ đúng (10,4%); 47/55 luật đã học trên state D | Kiểm tra cấu trúc âm tiết, không cần danh sách từ; sau sửa 0/813 |
+| Nhánh C++ cho từ ASCII dưới 4 chữ khác Python | `co→có`, `on→ơn`, `tu→từ` chỉ xảy ra ở native | Cùng quy tắc với Python |
+| Tiếng Anh thành tiếng Việt do thay một chữ: `tool→tôi`, `hook→hôm` | 12/2.426 từ | Thay chữ không còn là bằng chứng; thêm 7 từ vào English |
+| Hàng chờ là nhật ký từ vựng trá hình | 78,1% từ đúng bị xếp vào; 889 hàng, có cả từ nhạy cảm | Chỉ token thực sự đáng ngờ; còn 0,9% |
+| Focus của app nền reset từ đang gõ và mất hoàn tác | 55 sự kiện trong 45 giây, đều từ app nền; nguyên nhân khả dĩ của stage 4 chập chờn | Bỏ qua sự kiện không thuộc app foreground |
+| Hai bản state lệch nhau | C và D có quyết định trái ngược: `tối`, `tư`, `đề`... | Một store ở `%LOCALAPPDATA%\VietGPT` |
+| Enter/Tab không chốt từ | `TEST`+Enter ra `TÉT` | `Composition::finish`, xem mục dưới |
+| Không có log; hook bị Windows gỡ thì không ai biết | Không có file nào; `--status` chỉ xem con trỏ hook | Nhật ký metadata, watchdog, cài lại khi thức dậy |
+| Sau khi xóa `@`, `/`, `_` từ kế tiếp không có dấu | Đọc code, có test | Tính lại `literal` khi Backspace |
+| `leftContext` bị xóa mỗi lần lưu cá nhân | Đọc code | Chỉ xóa khi lựa chọn mới làm mất hiệu lực |
+| Replace thất bại nuốt mất phím; key-up bị nuốt sau khi key-down đã đi qua | Đọc code | Cho phím đi qua; xóa cờ `suppressed` |
+| `--quit` báo thành công với host admin; bản thứ hai báo sai "phím tắt bị chiếm" | `--status` exit 2 không in gì; đọc code `CreateMutex` | Báo đúng; cho `--status`/`--quit` qua UIPI |
+| Harness bị mutex chặn trả rc=0 như đã đạt | Phiên song song gặp | In `already-running`, trả mã 5 |
+| Ghi lại file và fsync mỗi từ gõ dù không đổi | `personal.tsv` đổi liên tục khi gõ | Không ghi khi dữ liệu không đổi |
+| Ghi personal có thể hỏng khi file chạm giới hạn dung lượng | Đọc code; 889 hàng và còn tăng | Hàng chờ dừng tăng trước giới hạn 16 KiB |
+| UIA quét 28 lần/giây cả khi rảnh | 673 giây CPU/8 giờ; 1,40% một luồng khi lấy mẫu | Rảnh: 2,5 lần/giây; 0,29% một luồng khi lấy mẫu 75 giây |
+| `Arena.exe` ghi `.sentry-native` vào repo | Launcher `pushd` vào repo rồi `start` | `start /D` thư mục XArena |
+
+Giả thuyết đã kiểm tra và **loại bỏ**: file `personal.tsv` thuộc Administrators không cản
+host quyền thường thay file, vì chủ thư mục có quyền xóa. CPU 2,3% một luồng chỉ khoảng 0,08%
+toàn máy 28 luồng, nên đây là cải thiện vừa phải, chủ yếu có ích cho laptop và app foreground.
+
+**Nhật ký hoạt động mới:** `%LOCALAPPDATA%\VietGPT\logs\vietgpt.log`, 3 file, mỗi file 512 KiB.
+Chỉ metadata, xem bảng trong README. Crash chỉ ghi mã lỗi và địa chỉ, không có minidump.
+
+**Dữ liệu cá nhân, theo lựa chọn của người dùng lúc 20:54:** gộp D rồi C (ngoại lệ thắng cặp
+sửa), chuyển cả 63 cặp sửa từ hợp lệ về hàng chờ, xóa 1.161 hàng nhiễu. Kết quả 38 ngoại lệ,
+8 cặp lỗi gõ thật, 107 hàng chờ, 3 cặp đã loại; file từ 26 KB còn 2,9 KB. Bản gộp trước khi dọn:
+`personal.tsv.bak-20261105-205401`. `state/` ở C và D không đổi. Sao lưu toàn repo và hai state
+trước khi nâng cấp: `.cache/backups/pre-upgrade-2026-11-05.zip`.
+
+**Giữ theo quyết định cũ của người dùng:** `suwa → sửa` (rule `sưa → sửa`, đánh đổi `say sưa`
+cần Backspace một lần) và không giới hạn số hàng trong hàng chờ.
+
+**Kiểm thử trên binary cuối** SHA256
+`640d31d3198db9d0d53da7a8e75ed134cc6e143373eccb8f365d3d006c4d86e9`: `scripts/test_integration.py`
+**32 ca** phím thật, học 17 + restart 2, log không chứa chữ đã gõ. `Kiem tra.cmd` exit 0: vendor 19
+tệp, Python **67**, native **3.389**, TSF 8, personal **64**, focus 6, log 8 + 18 lệnh ghi. Smoke demo
+pass. 31 ca chung đạt 4/4 lần trên hai build ngay trước, stage 4 không còn chập chờn trong các lần
+này. Hai lần chạy đầu fail vì harness không lấy được foreground; đã sửa, không tính là đạt.
+Benchmark p95: engine 0,002 ms, boundary Python 0,0087 ms, context native 0,001 ms; log thật:
+`hook_max_us=1374`, `focus_ignored=19` trong khoảng 3 phút.
+
+**Trạng thái chạy:** host PID 71912 quyền thường từ exe ở ổ D, mở lúc 20:59:51,
+`running enabled telex autocorrect hook-ready learning-on`. Exe ở C cùng hash vì lối tắt Startup
+vẫn trỏ tới đó; lối tắt không đổi. TSF DLL build lại, chưa cài.
+
+**Chưa xác minh:**
+- Chưa gõ thử trong ứng dụng thật trên binary này: Zalo, Chrome, Word, Notepad++, XArena.
+- Chưa chạy host quyền admin: `--status`/`--quit` qua UIPI, hiện lại biểu tượng sau khi Explorer
+  khởi động lại. Launcher XArena mới chỉ thử cú pháp, chưa mở XArena thật.
+- Nhánh cài lại hook đã qua harness; thức dậy sau sleep và Windows gỡ hook thật thì chưa gặp.
+- Bộ kiểm tra âm tiết đúng trên corpus trên, chưa có corpus độc lập.
+
+**Giới hạn còn lại:** gõ thiếu dấu không còn tự sửa (`vao`, `voi`) trừ khi người dùng duyệt cặp đó.
+Một số âm tiết đúng cấu trúc nhưng không phải từ (`dể`, `ày`) không được coi là lỗi. Chưa có commit Git
+đầu tiên. Từ điển 133 từ vẫn nhỏ, gợi ý trong hàng chờ có thể sai.
+
+**Việc tiếp theo đề xuất:** duyệt 107 hàng chờ; gõ thử các app trên; commit đầu tiên khi người dùng
+đồng ý; từ điển lớn hơn có giấy phép rõ ràng để gợi ý tốt hơn; chuyển hook sang thread riêng để
+cửa sổ quản lý không ảnh hưởng độ trễ phím; DPI awareness cho cửa sổ quản lý.
+
+## Enter/Tab chốt từ — 05/11/2026
+
+- Sửa `native/windows_core.hpp` (`Composition::finish`) và hook trong
+  `native/windows_host.cpp`: Enter/Tab khôi phục và tự sửa từ như dấu cách, nhưng
+  không giữ hoàn tác và không học. Chữ không đổi thì phím thật đi thẳng; chữ có đổi
+  thì nuốt phím, thay chữ rồi phát lại key-down, key-up thật vẫn đi qua.
+- Stage 28–31 đã đạt bằng phím thật trong lần nâng cấp 0.3.0 ở trên, gồm `TEST`+Tab.
+  Giới hạn Enter/Tab ở mục dưới không còn đúng. TSF preview chưa xử lý Enter/Tab.
+
+## Sửa chữ hoa gõ bằng Shift — 01/11/2026
+
+- Lỗi: giữ Shift gõ `DDI` ra `DDI`, phải gõ `DdI` mới ra `ĐI`. Token toàn chữ hoa
+  bị coi là mã và bỏ qua UniKey. Python demo có cùng lỗi ở bước commit.
+- Sửa `native/windows_core.hpp`, `vietgpt/session.py`: từ toàn chữ hoa đi qua
+  UniKey như Caps Lock; autocorrect vẫn tắt với chữ hoa. `DDI` → `ĐI`,
+  `DDUOWCJ` → `ĐƯỢC`, `TOOI` → `TÔI`.
+- Vẫn giữ nguyên: token chữ hoa có số/ký hiệu (`VN30`, `AT&T`), `english.json`,
+  từ bảo vệ cá nhân và `data/uppercase_codes.json` mới (15 mã trùng Telex hợp lệ:
+  `GAS`, `REE`, `VIX`, `USA`, `HOSE`...). Cần `VĨ`/`GÁ` thì dùng Caps Lock hoặc
+  gõ phím dấu thường (`VIx`, `GAs`).
+- Đo bằng Python session: trước khi có danh sách, 9/100 ticker và 6/42 viết tắt
+  bị đổi; sau đó 0. Mẫu tự chọn, chưa phủ mọi mã niêm yết.
+- Kiểm thử: Python 55 test OK; `--self-test` **1.941 checks**; TSF self-test 8;
+  personal native 35; personal focus 6; vendor 19 tệp; `--integration-test`
+  27 ca, 2/2 lần trên binary mới, có `DDI` gửi bằng Shift thật qua hook.
+- Giới hạn còn lại:
+  - VNI giữ Shift rồi nhả để gõ số (`D9I`) vẫn giữ nguyên vì trùng dạng mã có số.
+  - Enter/Tab không qua `boundary()`, nên từ ngoài danh sách chưa được khôi phục:
+    `BOOK` + Enter ra `BÔK`, `TEST` + Enter ra `TÉT`. Chữ thường vốn đã như vậy.
+    Suy ra từ đọc code hook, chưa chạy thử.
+- Lỗi có sẵn, chưa sửa: `--integration-test` stage 4 (Backspace hoàn tác) chập
+  chờn; binary cũ `d1a77696…` cũng fail 1/2 lần. Harness cũng fail stage 1 nếu
+  Caps Lock đang bật, cần tắt trước khi chạy.
+- Chưa thử trong ứng dụng thật như XArena, Zalo, Notepad++. TSF DLL đã build lại,
+  chưa cài. Host đã chép và khởi động lại từ bản chạy ở thư mục C;
+  SHA256 `5d0b5d66d4a0dc15462f998684dad928b43a51e7c58dd085a309374098b815a3`.
+
+## Sửa Caps Lock — 20/10/2026
+
+- Tái hiện trên bản chạy cũ: Caps Lock + `tooi ` cho `TOOI `, không có dấu.
+- Sửa `native/windows_core.hpp` để từ toàn chữ hoa do Caps Lock vẫn qua UniKey;
+  giữ chính sách không tự sửa từ toàn chữ hoa và cách xử lý chữ hoa bằng Shift.
+- Build host bằng `scripts/build_windows.py`; `VietGPT.exe --self-test` đạt
+  **1.928 checks**, gồm ca Telex/VNI với Caps Lock mới.
+- Thử trực tiếp trong ô thử Windows của bản build mới: Caps Lock bật,
+  `tooi dduowcj ` → `TÔI ĐƯỢC `; tắt Caps Lock, `tooi ` → `tôi `.
+- Đã chép cùng binary vào bản chạy ở thư mục `C:\Users\Tien\Documents\Codex\2026-10-06\referenced-chatgpt-conversation-this-is-an\outputs\Bàn phím VietGPT\build`;
+  SHA256 hai bản bằng nhau: `d1a77696dba38d46b399326dbc6a627c168514198ab7c4bd06f1c0db3a72a05a`.
+- Chưa thử lại Caps Lock trong ứng dụng khác hoặc toàn bộ ma trận tương thích.
+  Host ở repo D đã được khởi động lại, PID 93464, `Responding=True`;
+  `--status`: `running enabled telex autocorrect hook-ready learning-on`.
+
+Cập nhật: **11/10/2026 (Asia/Saigon)**. Phiên bản: **MVP 0.2 + TSF 0.3-preview**.
+Mục đích: giúp chat tiếp theo tiếp tục công việc đã có, không dựng lại từ đầu.
+
+## Trạng thái tổng thể
+
+Đã build engine UniKey thật, host Windows Telex/VNI và TSF 0.3-preview dùng
+lại engine/correction native. Host hook vẫn là bản dùng hàng ngày; TSF có
+composition/edit session thật nhưng chưa cài/bật và chưa qua ma trận ứng dụng.
+Thiếu bằng chứng readonly ở nhánh TextEdit-only đã được sửa theo hướng fail
+closed. Xem [ARCHITECTURE_REVIEW](docs/ARCHITECTURE_REVIEW.md).
+
+Đã bổ sung sửa ngữ cảnh trái bước đầu trong hook/Python: `tôi khoogn biết
+các chữ...` → `tôi không biết các chữ...`, chỉ bằng rule/prefix đã khai báo
+và tối đa 3 từ hợp lệ vừa gõ trong RAM. TSF preview tắt ngữ cảnh mới.
+Chi tiết [CONTEXT_CORRECTION](docs/CONTEXT_CORRECTION.md).
+
+Đã thêm học/lưu từ lâu dài cho hook/Python: suy luận bảo thủ lỗi Telex/dấu mới,
+tự lưu cặp autocorrect an toàn, hoàn tác và bảng từ nghi ngờ có tối đa 3 từ
+ngữ cảnh trái để người dùng duyệt; có tray/manager/CLI; file
+`state/personal.tsv` local, không lịch sử câu/phím. Worker ghi ngoài hook,
+merge/atomic replace. Chi tiết [PERSONAL_DICTIONARY](docs/PERSONAL_DICTIONARY.md).
+
+Repo nằm tại `outputs/Bàn phím VietGPT` của workspace bàn giao. Có `.git`,
+chưa có commit đầu tiên, chưa có remote GitHub; source hiện là untracked.
+Thư mục đã có trên đĩa, chưa có xác nhận đăng ký thành Project ở sidebar Codex.
+
+## Đã hoàn thành và xác minh
+
+| Hạng mục | Kết quả |
+|---|---|
+| Nguồn UniKey | Core từ `fcitx/fcitx5-unikey`, ghim commit `ed9170c35c1a6275d105e03d7f9bc4f674c1469c` |
+| Provenance/giấy phép | 19 tệp giữ nguyên; SHA256 pass; GPL/LGPL, notices và source review đã lưu |
+| Engine | DLL C ABI x64 dùng UniKey thật, Telex/VNI, lifecycle/session/thread regression |
+| Correction | 133 từ, 24 rule một từ; suy luận lỗi mới khi có một ứng viên mạnh; 8 typo/3 đích/57 cặp prefix ngữ cảnh; NFC và bảo vệ token |
+| Host Windows | C++ hook/SendInput, tray V nền cam/E nền xanh lá, hotkey, mode, autocorrect, hoàn tác, từ điển cá nhân lưu bền và manager |
+| Phân loại ô nhập | Worker UIA chỉ đọc metadata; bỏ qua password, readonly, unknown và process quyền cao hơn |
+| Bản chạy | `build/VietGPT.exe`, `build/vietgpt_engine.dll`; Zig 0.13.0, O2, x64; exe subsystem GUI (2) |
+| Python harness | **55 tests pass**, gồm **1.307 fixture Telex**, suy luận/hàng chờ, ngữ cảnh/bảo vệ và 17 tests lưu cá nhân |
+| Native self-test | **1.925 checks pass**, gồm định vị/focus cửa sổ, hàng chờ/dismiss bền, policy Word/Scintilla, reset/undo và cá nhân |
+| Lưu từ native/Python | **35 checks pass**: review/dismiss/cặp file chung, process mới/merge, toggle, lock và lỗi ghi/file hỏng |
+| TSF preview | `VietGPT.TSF.dll`; activation/profile/key sink/edit session/composition; **8 smoke checks pass** |
+| Windows input harness | Bằng chứng trước: **27 cases pass**; binary hàng chờ cuối chưa tính pass vì cửa sổ test mất foreground |
+| Học qua phím thật | Bằng chứng trước: **13 + 2 restart**; binary hàng chờ cuối chưa tính pass vì mất foreground |
+| Thử trong Chrome | Chrome 154: thanh địa chỉ, ô Google tab mới/trang kết quả và fixture input/textarea/contenteditable; combobox readonly/password/dropdown chỉ chọn bị từ chối |
+| Sửa Zalo PC | Người dùng xác nhận Telex `tooi dduowcj ` → `tôi được ` trong chat thường và lời nhắn Chia sẻ trên 26.10.10 |
+| Notepad++ | 8.9.7, UTF-8/INS: Telex/VNI, correction/undo, English, ngữ cảnh, gõ giữa dòng và reset con trỏ đã thử; readonly/OVR bị từ chối |
+| Cài đặt | Shortcut Start Menu **Ban phim VietGPT**, target đúng exe trong repo; Startup hiện có và target đúng, giữ lựa chọn hiện tại |
+| Bàn giao kiến thức | AGENTS, README, STATUS; yêu cầu, bối cảnh, kế hoạch và báo cáo trong `docs/` |
+
+Kết quả là bằng chứng tại ngày nêu trên, không phải lần tự động chạy lại ở
+mỗi chat. Upstream fixture dùng spell-check/restore tắt, các ca MVP khác bật;
+chi tiết ở [TEST_REPORT](docs/TEST_REPORT.md). Hash binary và toolchain ở
+[build.json](docs/build.json); không thay hash chỉ vì chỉnh tài liệu.
+
+## Trạng thái chạy gần nhất
+
+Host được khởi động từ đúng `build/VietGPT.exe` ở chế độ người dùng thường
+lúc **00:35:23 ngày 11/10/2026 (Asia/Saigon)**, PID 41792 và
+`Responding=True`. Trạng thái được xác minh ngay sau khi mở:
+
+```text
+running enabled telex autocorrect hook-ready learning-on
+```
+
+Lần khởi động này không đặt `VIETGPT_PERSONAL_FILE`, nên host dùng file cá
+nhân mặc định. Không build lại, không đổi shortcut/autostart và không chạy lại
+ma trận kiểm thử ứng dụng trong lần chỉ khởi động này.
+
+Host binary mới được khởi động lại bằng launcher quản trị lúc **14:05:15 ngày
+07/10/2026 (Asia/Saigon)**, PID 27180 và `Responding=True`. Tiến trình cũ
+quyền cao đã được thay bằng đúng `build/VietGPT.exe` mới; launcher không đặt
+`VIETGPT_PERSONAL_FILE`, nên host dùng file cá nhân mặc định. Phiên quyền
+thường không đọc được `--status` qua UIPI, vì vậy mode/hook/learning sau lần
+khởi động này chưa được xác minh lại bằng status command.
+
+Lần xác minh đầy đủ gần nhất trước thay đổi UI là:
+
+```text
+running enabled telex autocorrect hook-ready learning-on
+ShortcutExists: true
+TargetMatches: true
+AutostartEnabled: true
+UniKeyRunning: false
+```
+
+Dòng trạng thái host được chạy lại sau build; bốn dòng shortcut/autostart/
+UniKey là lần xác minh **18:06:03 ngày 06/10/2026**, chưa được chạy lại hôm nay.
+
+Host mới có nhận diện Scintilla, xử lý focus autocomplete và sửa focus manager;
+đang chạy quyền quản trị với file cá nhân mặc định. Test học dùng file riêng
+trong `.cache`; SHA256 state thật trước/sau không đổi. Startup đã có sẵn tại
+lần kiểm tra cuối và trỏ đúng exe; phiên này không tạo/gỡ shortcut Startup.
+Đã đóng tab thử Notepad++ đã lưu trong cache, trở lại tab ban đầu `new 15`.
+TSF chưa đăng ký/bật; không thử lại Chrome/Zalo/Office hoặc demo Tk. Chat tiếp
+nối cần kiểm tra lại process/mode và giữ dữ liệu cá nhân, không suy trạng thái
+chạy giữ qua restart máy.
+
+## Giới hạn và vấn đề đã biết
+
+- **Notepad++ có phạm vi giới hạn:** đã thử 8.9.7, UTF-8, chế độ INS và một
+  vùng chọn thường. Readonly/OVR, nhiều con trỏ/vùng chọn cột và metadata lỗi
+  được cho phím đi qua. Chưa đánh giá plugin, mọi encoding hoặc phiên bản khác.
+- **Word:** đã thêm nhận diện hẹp WINWORD/_WwG/Document/TextPattern writable và
+  regression fail-closed; chưa có xác nhận gõ foreground trên binary cuối.
+  Các ứng dụng Office khác chưa thử. Chrome đã thử thanh địa chỉ, ô Google tab
+  mới/trang kết quả và input/textarea/contenteditable local, chưa đánh giá mọi
+  loại ô nhập/trang web.
+- **TextEdit-only:** đã reject readonly unknown/true và lấy thuộc tính từ
+  TextRange; chưa kiểm thử foreground trên provider TextEdit-only thật.
+- Host mặc định là hook/SendInput; **TSF preview chưa được đăng ký/bật trong
+  Win+Space** và hiện mới hỗ trợ Telex. Host hook vẫn yêu cầu
+  Windows layout English US. Không tuyên bố tương thích mọi ứng dụng.
+- Native hook có rule một từ/ngữ cảnh trái đã khai báo; **chưa có popup 3 gợi
+  ý**, ranking edit distance trong host, mô hình hiểu câu/right-context hoặc
+  dự đoán từ tiếp theo. Chữ đã có sẵn quanh con trỏ không được đọc để sửa.
+- Dictionary 133 từ còn nhỏ; chưa có corpus độc lập để đo precision/false
+  correction thực tế. Tên viết thường/Việt–Anh vẫn có ambiguity; `as` có thể
+  thành `á` khi Telex bật.
+- Từ cá nhân đã lưu bền cho hook/Python và tự ghi cặp autocorrect an toàn;
+  TSF chưa nạp store. Chưa học tần suất mọi từ, sync/import/export riêng
+  hoặc per-app settings.
+- **Chưa có installer độc lập, cập nhật tự động hoặc ký số.** Shortcut trỏ
+  tới repo; di chuyển/xóa repo làm shortcut mất target.
+- CMake/MSVC và GitHub CI chưa chạy; ZIP có binary/source, không kèm compiler.
+- Benchmark mới sau warmup: p95 engine 0,0016 ms; correction Python 0,0099 ms,
+  ngữ cảnh Python 0,0043 ms và ngữ cảnh native 0,0010 ms. Không tính UIA/
+  SendInput/render hoặc khẳng định latency toàn hệ thống.
+
+## Bài học khi tiếp tục kiểm thử Windows
+
+UniKey chạy song song từng làm ca disable cho ra chữ có dấu. Windows từ chối
+đóng UniKey elevated; người dùng đã tự thoát và harness sau đó đạt đủ 8 ca.
+Cửa sổ test mất foreground hoặc thao tác bị ngắt cũng từng làm kiểm thử dừng.
+Phân biệt lỗi điều kiện thử với lỗi engine, ghi kết quả thật và tránh công bố
+đã hoàn tất trước khi build/test/cài/bật được xác minh theo phạm vi nhiệm vụ.
+
+## Hướng tiếp theo
+
+Người dùng hỏi cách đạt trải nghiệm đầy đủ Gboard. Các đề xuất đã trao đổi:
+
+1. Đăng ký và thử TSF preview trên desktop có UAC; test composition/con trỏ/
+   vùng chọn trong Chrome, Word, chat và Notepad++, giữ fallback an toàn.
+2. Mở rộng dictionary/cụm từ/tần suất và corpus lỗi có giấy phép rõ ràng;
+   xếp hạng candidate dựa trên lỗi Telex/VNI và edit distance có trọng số.
+3. Hiện tối đa 3 gợi ý cạnh con trỏ, chọn bằng phím/chuột, không giành focus;
+   từ mơ hồ giữ nguyên cho người dùng chọn.
+4. Ngoại lệ/cặp từ riêng đã lưu local; tiếp theo đưa vào TSF, import/export,
+   cải thiện Việt–Anh và chế độ theo ứng dụng.
+5. Sửa/dự đoán theo vài từ ngữ cảnh bằng thống kê local trước; mô hình nhỏ
+   offline là phương án sau khi có số đo lợi ích, chưa là phụ thuộc MVP.
+6. Nếu mở rộng toàn bộ tiện ích Gboard: voice, translation, clipboard,
+   emoji, bàn phím cảm ứng/gõ vuốt là các module riêng, chưa triển khai.
+
+Ưu tiên đề xuất cho lần phát triển tới: tích hợp Windows ổn định, đưa gợi ý
+vào host thật và thử lựa chọn cá nhân trong TSF. Xác định phạm vi cụ thể từ yêu cầu mới;
+đo sửa đúng/sửa nhầm/undo và latency trên tập đánh giá độc lập. Không dùng các
+ước lượng thời gian trong chat lịch sử làm cam kết hoặc dấu mốc hoàn thành.
+
+## Phiên sửa Zalo — 06/10/2026
+
+- Đã đọc AGENTS/README/STATUS và kiểm tra Git: tiếp tục repo hiện có,
+  source vẫn untracked, không ghi đè công việc chat trước.
+- Nguyên nhân phân loại đã xác minh ở Zalo PC 26.9.10: composer `richInput`
+  là UIA Group writable; host cũ chỉ nhận Edit/Document.
+- Thêm `native/input_policy.hpp`: chỉ nhận Group của `Zalo.exe`, framework
+  Chrome, ID `richInput`, metadata an toàn đầy đủ và ValuePattern writable.
+  Giữ bỏ qua password/readonly/unknown/quyền cao hơn; không đọc Value/Text.
+- Worker revalidate HWND focus trước khi công bố permit; thêm
+  `--inspect-focus` in cờ metadata. Ô thử được restore kể cả launcher ẩn.
+- Đã thoát host trên desktop thật trước build, build exe bằng Zig 0.13.0;
+  vendor 19 tệp pass, Python 24 tests pass, native 1.521 checks pass,
+  harness foreground 8 ca pass. DLL/engine/dữ liệu không đổi.
+- Bản sửa nhận diện composer Zalo 26.9.10: `permitted=1`; đây là kiểm tra
+  metadata, chưa thay cho kết quả gõ thực tế. Trong lúc thử, Zalo đổi sang
+  26.10.10.3064 và crash lúc 09:41/09:43; Event 1000 ghi lỗi trong Zalo.exe.
+  Chưa xác định quan hệ với UIA host/công cụ giao diện. Đã ngừng thao tác UI.
+  Sau đó **người dùng gõ tay và xác nhận `tooi dduowcj ` → `tôi được `**.
+  Đây là xác nhận Telex trên Zalo 26.10.10, không phải assertion UI tự động;
+  chưa thử VNI/correction/undo trực tiếp trong Zalo. Không gửi tin nhắn.
+- Trạng thái host xác minh **09:46:13 ngày 06/10/2026**: `running enabled
+  telex autocorrect hook-ready` trên desktop thật. Shortcut tồn tại và target
+  khớp, autostart tắt, UniKey không chạy. `not-running` trước đó trong
+  sandbox là do desktop cô lập. Không đổi layout Windows.
+- Chi tiết, lệnh và giới hạn tại `docs/TEST_REPORT.md`; hash tại
+  `docs/build.json`. ZIP tạo lại bằng `scripts/package.py` với source/docs
+  và exe tương ứng; loại state/cache/Git/dữ liệu cá nhân. Đối chiếu đủ 74
+  tệp với repo, CRC ZIP và SHA256 binary khớp manifest.
+- Tiếp theo: mở rộng ca Zalo trên bản đang cài (VNI, correction,
+  undo, đổi focus), phân biệt crash của provider/công cụ/host nếu tái hiện
+  khi người dùng gõ tay. Office, TSF, popup và Notepad++ vẫn chưa hoàn tất.
+
+## Sửa ô lời nhắn Chia sẻ Zalo — 06/10/2026
+
+- Người dùng báo Telex không hoạt động trong bảng Chia sẻ, cung cấp ảnh.
+  Metadata đúng ô: Group/Chrome/`richInput` nhưng không có ValuePattern,
+  TextPattern hoặc TextEdit. Bản trước yêu cầu ValuePattern nên bỏ qua.
+- Nhận diện thêm LegacyIAccessible role Grouping (20), state 1048580
+  (Focused + Focusable) cho đúng composer đã biết khi ValuePattern được
+  xác nhận không có. Reject readonly/password/unavailable/invisible/offscreen,
+  role lạ, thiếu focus/metadata. Không mở rộng sang Group/Pane khác;
+  ValuePattern readonly/lỗi luôn ưu tiên reject.
+- Chẩn đoán `--inspect-focus` thêm ID ASCII đã lọc, pattern và role/state.
+  Chỉ đọc metadata; không đọc Value/Name/Text, clipboard hoặc ghi log gõ.
+- Đã thoát host trước build; Zig 0.13.0 x64 pass, native **1.543 checks pass**
+  (thêm 22 ca MSAA safety), harness foreground **8 ca pass**.
+  Engine/DLL/data không đổi; không chạy lại benchmark hoặc Python vì không
+  đổi phần đó, kết quả Python 24 tests ở phiên trước vẫn là bằng chứng trước.
+- Metadata composer với bản mới: `value-pattern=0 value-unavailable-known=1
+  legacy-known=1 legacy-role=20 legacy-state=1048580 permitted=1`.
+- **Người dùng gõ tay trong ô lời nhắn Chia sẻ và xác nhận
+  `tooi dduowcj ` → `tôi được `.** Không có assertion đọc giá trị ô nhập;
+  không bấm gửi/Chia sẻ, không sửa lời nhắn có sẵn. VNI/correction/undo trong
+  Zalo vẫn chưa thử trực tiếp; đã pass trong harness riêng.
+- Bản sửa đang bật: `running enabled telex autocorrect hook-ready`, xác minh
+  **10:01:12**; UniKey không chạy, autostart tắt. Giữ shortcut và thiết lập.
+- Hash exe mới ở `docs/build.json`; cập nhật README/WINDOWS_INTEGRATION và
+  TEST_REPORT. Tạo lại ZIP bằng `scripts/package.py`, đối chiếu 74 tệp với
+  repo, CRC và hash exe/DLL với manifest.
+
+## Rà soát kiến trúc và tính tương thích — 06/10/2026
+
+- Đã đọc AGENTS/README/STATUS, kiểm tra Git và source engine, bridge,
+  composition/correction, policy, worker UIA, hook/SendInput và harness.
+  Repo vẫn chưa có commit; giữ source/công việc các phiên trước.
+- Kết luận: pipeline dùng UniKey và correction hợp lý cho MVP. Engine
+  Telex/VNI không phụ thuộc app. Các sửa Zalo nhận diện cùng editor với
+  metadata khác nhau; host hook/UIA vẫn cần ngoại lệ cho một số control.
+  Đề xuất TSF làm đường chính để quản lý composition/edit session, giữ
+  fallback có giới hạn. Không triển khai TSF hoặc đổi runtime trong phiên.
+- Phát hiện nhánh TextEdit-only chưa xác minh readonly riêng; probe C++
+  với header thật cho phép khi readonly unknown/true, ValuePattern readonly
+  thì reject. Đã ghi hướng sửa, chưa coi bảo vệ readonly là đầy đủ.
+- `replace()` dùng buffer RAM và input stream, chưa quản lý document/caret/
+  selection qua TSF. Harness 8 ca có nhánh permit trực tiếp cho Edit thuộc
+  host, không chứng minh worker cross-process cho mọi editor. Đã sửa câu
+  mô tả quá rộng về harness trong PLAN thành phạm vi thực tế và việc cần bổ sung.
+- CLI demo `compose 'tooii '` trả `tooii `, khác native correction đã có
+  bằng chứng ở harness trước (`tôi `). Cần corpus parity dùng chung trước
+  khi thêm backend; khác biệt chưa sửa trong phiên này.
+- Chạy lại vendor: **19 tệp pass**; Python: **24 tests pass**, gồm 1.307
+  fixture; native self-test: **1.543 checks pass**. Hash exe/DLL khớp
+  `docs/build.json`; không build host/DLL, không đổi hash hoặc benchmark.
+  Probe chỉ ở `.cache/architecture-review`, không vào gói phân phối.
+- Không chạy lại foreground harness, không điều khiển/đọc nội dung app
+  chat hoặc gõ vào app khác. Trạng thái desktop thật **10:06:59**:
+  `running enabled telex autocorrect hook-ready`; shortcut đúng target,
+  autostart tắt, UniKey không chạy. `--status` trong sandbox báo not-running
+  do desktop riêng; đã đối chiếu ngoài sandbox, không coi đó là host đã thoát.
+- Thêm `docs/ARCHITECTURE_REVIEW.md`, cập nhật README/PLAN/TEST_REPORT/STATUS.
+  Tạo lại ZIP source/docs/binary qua `scripts/package.py`; giữ binary đã kiểm
+  tra trước. CRC, đủ 75 tệp khớp byte với repo và hash exe/DLL khớp manifest:
+  pass. Tiếp theo: siết readonly với regression/foreground tests,
+  chuẩn hóa contract/parity rồi triển khai TSF theo ma trận ứng dụng.
+
+## Nâng cấp kiến trúc TSF 0.3-preview — 06/10/2026
+
+- Thêm `native/tsf_service.cpp` và `native/tsf_service.def`. DLL thực hiện COM
+  text service, profile Telex, key sink, focus/context, edit session bất đồng
+  bộ, TSF composition và undo correction; vẫn dùng UniKey/correction hiện có.
+- Thêm build/test/registration scripts, launcher đăng ký và gỡ bằng UAC,
+  CMake target/CTest, và đưa DLL/source tương ứng vào gói bàn giao.
+- Sửa policy TextEdit-only: chỉ cho nhập khi thuộc tính readonly đọc được và
+  bằng false; thêm hai regression unknown/true.
+- Xác minh: vendor 19 tệp pass; Python 24 tests pass; native 1.545 checks pass;
+  TSF smoke 8 checks pass. Foreground harness lần chạy lại bị dừng vì cửa sổ
+  mất focus, không ghi đè bằng chứng 8 cases pass của phiên trước.
+- Thử registration không nâng quyền trả `0x80004005`; đã xác nhận không để lại
+  COM/profile. Script hiện báo rõ cần Administrator và launcher tự mở UAC.
+  Chưa chạy registration roundtrip có UAC, chưa gõ thật qua TSF trong app.
+- TSF không được bật mặc định, chưa hỗ trợ VNI/language bar/per-app mode/ký số.
+  Host hook đã được khởi động lại và báo `hook-ready` lúc 12:36:53.
+
+## Đổi màu icon V/E — 06/10/2026
+
+- Đã đọc AGENTS/README/STATUS, kiểm tra Git và mã tạo/cập nhật icon trong
+  `native/windows_host.cpp`; tiếp tục repo chưa có commit, giữ công việc cũ.
+- Icon khay hệ thống: **V nền cam `#EF6C00`**, **E nền xanh lá `#2E7D32`**;
+  giữ chữ trắng và kiểu vẽ hiện có. README bổ sung ý nghĩa hai màu.
+- Đã xác minh host trên desktop thật, thoát bằng `--quit` và kiểm tra process
+  đã dừng trước build. Build Zig 0.13.0 x64 pass; `--self-test` **1.545 checks
+  pass**, `--integration-test` trên desktop thật **8 cases pass**.
+- Render GDI dùng đúng hàm `makeIcon` và màu trong source ở 32px/16px;
+  kiểm tra pixel và ảnh pass. Đây là ảnh render riêng, không phải ảnh chụp
+  khay hệ thống. Probe/ảnh nằm trong `.cache/icon-preview`, không vào ZIP.
+- Bật lại host mới, kiểm tra `--disable`/`--enable` chuyển English/Việt rồi
+  khôi phục **enabled telex autocorrect hook-ready** lúc **13:48:19**.
+  Shortcut đúng target, autostart tắt, UniKey không chạy. Không cài/bật TSF.
+- Cập nhật hash exe trong `docs/build.json`, báo cáo tại TEST_REPORT và
+  tạo lại ZIP bằng `scripts/package.py` với source/docs/binary tương ứng.
+  CRC, nội dung gói và hash binary được đối chiếu; state/cache/Git không vào gói.
+- Chỉ đổi màu icon, không đổi engine/correction/metadata/SendInput; không
+  chạy lại Python, benchmark hoặc ca app khác. Các giới hạn tương thích và
+  hướng phát triển trước vẫn giữ nguyên; không còn phần việc cho yêu cầu màu icon.
+
+## Sửa lỗi gõ Chrome — 06/10/2026
+
+- Người dùng báo gõ ra `thửu`. Tái hiện trên thanh địa chỉ Chrome
+  **154.0.8037.98**: `thuwr` → `thuử`; input local và engine riêng ra `thử`.
+  Đã thấy Chrome bôi chọn đuôi autocomplete sau `thu`; Backspace của host
+  chỉ xóa đuôi gợi ý, để lại nguyên âm cũ khi chèn chữ có dấu.
+- Nhận diện chính xác omnibox bằng process `chrome.exe`, framework `Chrome`,
+  class `OmniboxViewViews`, ID `view_1012`, control Edit và policy writable
+  an toàn. Với suffix cần thay, mở rộng vùng chọn ngược bằng Shift+Left rồi
+  xóa một lần/chèn Unicode. Không bật strategy này cho mọi ô Chrome;
+  textarea/contenteditable vẫn dùng Backspace cũ. Permission và strategy
+  được công bố cùng atomic flags; hook không chờ UIA/COM/IPC, không đọc text,
+  vùng chọn hay clipboard. Giữ các bảo vệ password/readonly/unknown/quyền cao.
+- Đã thoát host và xác minh process dừng trước mỗi lần build. Binary cuối
+  Zig 0.13.0 x64/O2: native **1.558 checks pass**, vendor **19 tệp pass**,
+  foreground **13 cases pass**. Harness bổ sung selected autocomplete,
+  correction/undo và giữ chữ bên phải caret. Lần đầu mất foreground không
+  tính pass; lần chạy lại và binary cuối đều đạt 13.
+- Chrome bản cuối: `thuwr gox owr ddaay xem cos looix khoong ` →
+  `thử gõ ở đây xem có lỗi không `; VNI `to6i d9u7o7c5 ` → `tôi được `;
+  `tooii ` → `tôi `, Backspace → `tôii `; English giữ `thuwr test `.
+  Gõ ở giữa `abc XYZ` cho `abc thử XYZ`, giữ phần đuôi. Input/textarea/
+  contenteditable local đều đạt `thuwr tooi dduowcj ` → `thử tôi được `.
+  Metadata readonly/password cho `permitted=0`. Không đổi autocomplete
+  Chrome và không nhấn Enter tìm kiếm/gửi chuỗi thử.
+- Thêm fixture `tests/fixtures/chrome_input.html`, cập nhật README,
+  WINDOWS_INTEGRATION, TEST_REPORT và hash exe trong `docs/build.json`.
+  DLL/engine/correction/dữ liệu/upstream không đổi; không chạy lại Python
+  hoặc benchmark. Các kết quả trước giữ đúng phạm vi của phiên trước.
+- Bàn giao host phiên sạch: **enabled telex autocorrect hook-ready** lúc
+  **14:25:08 (Asia/Saigon)**; shortcut đúng target, autostart tắt, UniKey
+  không chạy. Tab test riêng đã đóng; không cài/bật TSF. Zalo, Office,
+  Notepad++ và các trang/browser khác chưa thử lại trong phiên này.
+- Tiếp theo nếu còn lỗi: lấy đúng chuỗi phím/ô nhập để tái hiện; ma trận
+  này không chứng minh mọi control/browser đều tương thích. Gói bàn giao
+  dùng `scripts/package.py`, loại cache/probe/state/Git và dữ liệu riêng.
+- ZIP tạo lại và đối chiếu **84 tệp** với repo: CRC, nội dung source/docs/
+  fixture và SHA256 của cả ba binary khớp `docs/build.json`; pass.
+
+## Cách nối lại nhanh
+
+Đọc AGENTS và README; kiểm tra Git, binary và `--status`. Chọn phần việc theo
+yêu cầu mới, giữ snapshot upstream và baseline đã pass. Khi thay đổi core,
+chạy `Kiem tra.cmd`; khi đổi host chạy thêm harness foreground và ứng dụng
+liên quan. Build lại thì đóng bản đang chạy và bàn giao trạng thái mới đã
+xác minh. Cập nhật STATUS, báo cáo/hash phù hợp và tạo lại ZIP.
+
+Gói bàn giao: `../Ban phim VietGPT-MVP.zip`; tạo lại bằng
+`scripts/package.py`. Gói không chứa state, dữ liệu cá nhân, Git hoặc toolchain.
+
+## Kiểm tra bản xuất Laban Key — 06/10/2026
+
+- Kiểm tra chỉ đọc thư mục Desktop `drive-download-20261006T064621Z-1-001`
+  theo yêu cầu người dùng. `rg --files --hidden --no-ignore` xác nhận 3 tệp:
+  `labankey_preferences.xml` (71.497 byte), `note_content.txt` (822 byte)
+  và `device_config.txt` (43 byte).
+- Parse XML bằng PowerShell: 83 mục preference; 8 mục mô tả tài nguyên
+  dictionary/emoji/sticker chỉ chứa phiên bản, hash và URL, không chứa dữ liệu
+  từ điển thực. `whitelistCorrectionData` tham chiếu
+  `while_list_key_correction.dict`; `main_vi_ver4_uppercase_v2` tham chiếu
+  `main_vi_ver4_uppercase_ver2.zip`. Các tệp tài nguyên đó không nằm trong
+  thư mục được cung cấp; chưa tải hoặc kiểm tra nội dung URL.
+- `wrong_special_correction_count=10` là giá trị đếm, không chứa các cặp
+  từ sai/từ đúng. Không thấy corpus sửa từ, lịch sử correction hoặc từ điển
+  cá nhân trong 3 tệp này. JSON note chứa 4 ghi chú; device config chứa
+  độ phân giải và thời điểm. Không đưa ghi chú, thông tin tài khoản hoặc
+  token của bản xuất vào repo/gói phân phối.
+- Không đổi engine, dữ liệu VietGPT, binary hoặc cài đặt; không chạy lại
+  regression/harness vì chỉ kiểm tra bản xuất và cập nhật tài liệu. Trạng thái
+  host/cài đặt không xác minh lại trong phiên này; bằng chứng gần nhất vẫn
+  là 12:36:53 ngày 06/10/2026 ở phần trạng thái chạy phía trên.
+- Nếu muốn khảo sát dữ liệu correction thật, bước tiếp theo là lấy đúng tệp
+  tài nguyên được tham chiếu và kiểm tra định dạng/giấy phép trước khi xem
+  xét dùng cho VietGPT. Phiên này chưa nhập dữ liệu Laban Key vào bộ gõ.
+
+## Tra cứu lưu trữ/đồng bộ Laban Key — 06/10/2026
+
+- Theo yêu cầu tiếp theo, tra nguồn công khai của nhà phát triển trên
+  [Google Play](https://play.google.com/store/apps/details?id=com.vng.inputmethod.labankey&hl=en),
+  trang đang ghi lần cập nhật ứng dụng 30/09/2026. Nhà phát triển công bố
+  sao lưu/khôi phục cấu hình qua Google Drive, thu thập thống kê sử dụng;
+  ngoài phạm vi đó không thu thập nội dung nhập. Mục Data safety khai báo
+  hoạt động trong ứng dụng, thông tin/hiệu suất và mã nhận dạng thiết bị.
+- Đối chiếu XML local: có `has-newly-flushed-to-disk=true`, timestamp flush
+  và các descriptor dictionary. Đây là dấu hiệu có dữ liệu lưu local;
+  chưa xác định tệp chứa từ đã học hoặc các lần sửa của cá nhân. URL trong
+  descriptor chỉ định tài nguyên tải về, không chứng minh upload nội dung gõ.
+- Chưa có bằng chứng lịch sử các cặp sửa từ được gửi lên server Laban Key,
+  cũng chưa xác nhận từ đã học có thuộc bản sao lưu Drive. Không suy từ
+  việc bản xuất thiếu dictionary thành dữ liệu chỉ nằm trên server.
+- Đây là đối chiếu bản xuất và công bố của nhà phát triển, chưa phải kiểm
+  chứng APK/storage/lưu lượng mạng trên điện thoại. Liên kết privacy Android
+  từ Google Play hiện chuyển về trang chủ; không dùng policy iOS để kết luận
+  cho Android. Muốn xác minh sâu cần đúng phiên bản và dữ liệu ứng dụng hoặc
+  thử nghiệm mạng có kiểm soát với chuỗi thử do người dùng lựa chọn.
+- Chỉ cập nhật tài liệu; không đổi code/dữ liệu/binary/cài đặt, không chạy
+  regression và không xác minh lại host. Gói bàn giao được tạo lại để chứa
+  ghi chú này, không chứa bản xuất Laban Key hoặc dữ liệu cá nhân.
+
+## Sửa ô Google không chuyển dấu — 06/10/2026
+
+- Ảnh tiếp theo chỉ ô Google giữa tab mới và ô tìm kiếm ở đầu trang kết quả,
+  khác omnibox native đã sửa. Tái hiện `thuwr owr ddaay ` giữ nguyên ở tab
+  mới. UIA báo ComboBox (`50003`), không phải Edit/Document nên host bỏ qua.
+- Bổ sung phân loại combobox nhập văn bản bằng TextEditPattern cùng
+  ValuePattern xác nhận IsReadOnly=false, vẫn yêu cầu metadata focus/process/
+  enabled/password an toàn. Không hardcode ID Google để cho phép; chỉ ID
+  diagnostic của hai ô đã quan sát là `input` và `ti6dpd`.
+- Phép thử phát hiện Chrome báo ValuePattern writable cả trên `<select>`
+  chỉ chọn. Đã siết yêu cầu TextEditPattern trước bàn giao; fixture readonly,
+  password và dropdown chỉ chọn đều `permitted=0` trên binary cuối. Thiếu
+  ValuePattern/readonly hoặc chỉ có TextEdit/MSAA cũng không cho phép combobox.
+- UIA chỉ chạy trên worker và đọc metadata, không đọc text/value/clipboard.
+  Combobox dùng Unicode delta thông thường, không dùng strategy vùng chọn
+  của omnibox native. Engine, correction, dictionary và source vendor không đổi.
+- Binary cuối: Zig 0.13.0 x64/O2; **1.571 native checks**, **19 vendor files**,
+  harness foreground **13 cases** đều pass. Thêm 13 regression policy và
+  input/textarea combobox cùng ô bảo vệ vào fixture Chrome local.
+- Gõ phím riêng lẻ trên Chrome 154 bản cuối: tab mới `thuwr owr ddaay ` →
+  `thử ở đây `; đầu trang kết quả `sao laji khoong gox dduowcj owr ddaay ` →
+  `sao lại không gõ được ở đây `. Ô trang kết quả qua VNI, correction/undo
+  và English; input/textarea combobox local qua Telex. Chi tiết TEST_REPORT.
+- Dùng tab thử riêng; không submit chuỗi tìm kiếm thử. Đã đóng đúng tab thử,
+  giữ nguyên draft/tab gốc của người dùng. Restart host xóa ngoại lệ undo;
+  lúc **14:52:37**: enabled Telex/autocorrect/hook-ready. Shortcut đúng target,
+  autostart tắt, không UniKey. TSF chưa cài/bật; không thử lại Zalo/Office.
+- Hash host mới ở `docs/build.json`; ZIP được tạo lại và xác minh CRC/byte/
+  ba hash binary. Không chạy lại Python/benchmark vì lõi/dữ liệu không đổi.
+  Các provider combobox thiếu bằng chứng sẽ pass-through; chưa đánh giá mọi
+  combobox Windows hay mọi trang web. Việc tiếp theo là mở rộng ma trận ứng
+  dụng theo yêu cầu và tiếp tục hướng TSF preview đã ghi ở trên.
+
+## Phát triển sửa lỗi theo ngữ cảnh trái — 06/10/2026
+
+- Đã đọc AGENTS/README/STATUS, rà engine/correction/session/host/TSF, data,
+  generator/build/harness. Git vẫn chưa có commit/remote; giữ source hiện có.
+- Thêm `data/context_rules.json`, loader/schema `vietgpt/context.py`, lookup
+  typo/prefix ở Python/C++: 8 typo/3 đích/57 cặp prefix; dictionary thành 133
+  từ. Dữ liệu soạn thủ công GPL-2.0-or-later, không corpus/AI/API/telemetry.
+- Hook giữ tối đa 3 từ hợp lệ tự gõ trong RAM; reset khi focus/cursor/mode/
+  edit/shortcut/punctuation. Không đọc nội dung app/clipboard hoặc đổi policy
+  password/readonly/unknown/elevated và strategy SendInput/Chrome omnibox.
+- `tooi khoogn bieets cacs chuwx...` → `tôi không biết các chữ...`.
+  Thiếu/xung đột ngữ cảnh giữ nguyên; gợi ý ở Python, chưa có popup native.
+  Thêm `correct-text`, `correct --context`, demo câu Unicode và sửa parity
+  `tooii` trước UniKey restore. Undo khôi phục token trước autocorrect
+  (`khôgn `), nhớ ngoại lệ trong phiên và ngắt ngữ cảnh. TSF tắt ngữ cảnh mới.
+- Thoát/xác minh host dừng trên desktop thật trước build exe/TSF Zig 0.13.0
+  O2/x64; DLL adapter/vendor không đổi. Hash ở build.json; bảng sinh tái tạo
+  cùng byte. **19 vendor files, 36 Python tests, 1.852 native checks, 8 TSF
+  smoke checks và 26 foreground cases pass**. Tk smoke pass, height 642px.
+  Có 15 ca phím chung Python/native, 16 ca Unicode, conflict/protection/NFC/
+  boundary/undo/backspace/reset/bounded RAM/schema. `Kiem tra.cmd` pass.
+- Lần harness đầu mất foreground, không tính pass; lần sau computer-use chỉ
+  kích hoạt fixture riêng, đạt đủ 26 ca. Không thử/gửi nội dung app khác.
+- Benchmark p95 ngữ cảnh native 0,0002ms, Python 0,0024ms sau warmup;
+  không thay latency ứng dụng. Host bật lại **15:20:32**, Telex/autocorrect/
+  hook-ready; shortcut đúng, autostart tắt, UniKey không chạy. Ngoại lệ fixture
+  đã xóa qua restart. Không đóng demo cũ hoặc cài/bật TSF.
+- Cập nhật hướng dẫn/yêu cầu/kế hoạch/báo cáo; ZIP tạo lại với source/docs/
+  binary tương ứng; CRC, 89 tệp khớp byte với repo và ba SHA256 binary khớp
+  manifest đều pass. Chi tiết tại CONTEXT_CORRECTION và TEST_REPORT.
+- Tiếp theo: corpus độc lập và lỗi/cụm mới, popup cho ca mơ hồ; thử caret/
+  focus/selection TSF trước khi bật ngữ cảnh. Chưa có right-context, sửa chữ
+  có sẵn quanh con trỏ, mô hình hiểu câu, dự đoán từ hoặc mức tương đương Gboard.
+
+## Học và lưu từ lâu dài — 06/10/2026
+
+- Theo yêu cầu mới, thêm `native/personal_store.hpp` và `vietgpt/personal.py`:
+  UTF-8 TSV version 1 dùng chung, tối đa 1.024 mục/128 KiB, NFC, byte lock
+  giữa process, nạp mới nhất/gộp và flush/thay file nguyên tử. File hỏng hoặc
+  lỗi ghi giữ bản cũ. Không thay source vendored hay dữ liệu JSON phân phối.
+- Hook tự nhớ token Unicode đã hoàn tác thành công khi học bật, không ghi
+  câu/phím/ngữ cảnh/app/clipboard. Queue/snapshot RAM trong callback; I/O và
+  lock chỉ trên worker. Nạp lại ngoài hook mỗi 2 giây; thoát flush lựa chọn.
+- Tray có công tắc học và manager xem/thêm cặp sửa, giữ từ, xóa mục. CLI native
+  và Python, demo Tk dùng chung file local; pair/target cá nhân có bảo vệ và
+  ưu tiên rõ ràng. Không tự học mọi từ lạ/tần suất, không AI hoặc cloud.
+  TSF preview chưa nạp personal store; English/name/code/password policy giữ.
+- Thoát và xác minh host dừng trước build cuối Zig 0.13.0/O2/x64. Một lần
+  build trong sandbox báo AccessDenied, không tính pass; build ngoài sandbox
+  với cache `.cache/zig` pass. Adapter DLL/upstream không đổi. Hash exe/TSF
+  mới và số checks tại build.json; CMake/CI chỉ thêm scaffold, chưa chạy.
+- `Kiem tra.cmd` bản cuối pass: **19 vendor files, 48 Python tests, 1.867
+  native checks, 8 TSF smoke checks và 28 native/Python persistence checks**.
+  Gồm restart/process mới, toggle mới nhất, concurrent merge, lỗi atomic
+  write, file hỏng không bị ghi đè, giới hạn và correction không I/O.
+- Binary cuối: harness foreground thường **26 cases pass**; harness học
+  file mới **10 checks pass**, process kế tiếp cùng file **2 restart checks
+  pass**. Mất foreground của một lần đầu không tính pass; thêm `--wait-start`
+  /`--start-integration` để bắt đầu sau khi computer-use đã kích hoạt fixture.
+  Fixture/state thử đều dưới `.cache`, không vào từ điển cá nhân thật.
+- Manager native: quan sát bố cục và accessibility, sửa nhãn source/target
+  và đường dẫn dài thành ô readonly có thể chọn/copy; nhập `biztt → biết`
+  trong file fixture, bấm lưu, file và UI đều báo 3 mục. Tk smoke ẩn pass,
+  content 675px; callback lưu pair/giữ từ, đường dẫn readonly và bố cục manager
+  không tràn. Không đóng demo cũ đang giữ DLL; không thử lại app khác.
+- Benchmark đã đo lại: p95 engine 0,0016ms; boundary Python 0,0099ms; context
+  Python 0,0043ms/native 0,0010ms. Warm core, chưa đo dictionary cá nhân đầy
+  1.024 mục hoặc latency worker/ứng dụng; không suy chất lượng ngôn ngữ.
+- Bàn giao **16:05:21**: enabled Telex/autocorrect/hook-ready/learning-on;
+  shortcut đúng, autostart tắt, UniKey không chạy. File mặc định mới tạo với
+  learning bật, 0 mục. README/AGENTS và PERSONAL_DICTIONARY cập nhật cách dùng,
+  phạm vi lưu và lỗi. Các giới hạn TSF/popup/corpus/per-app/installer còn đó.
+- Tạo lại ZIP bằng package.py, kiểm tra CRC, nội dung source/docs/binary và
+  hash manifest; loại state/cache/Git/compiler. **94 tệp khớp byte với repo,
+  CRC và ba SHA256 binary khớp manifest: pass**.
+- Tiếp theo: kiểm thử lựa chọn cá nhân trong app đang dùng theo lỗi thực tế,
+  đưa store vào TSF sau kiểm thử vòng đời, import/export và popup gợi ý.
+
+## Sửa Notepad++ — 06/10/2026
+
+- Tái hiện trên 8.9.7.0: UIA editor Pane bị bỏ qua, `tooi dduowcj ` giữ
+  nguyên. Host đang enabled/Telex/hook-ready; không có UniKey chạy song song.
+- Nhận diện riêng process Notepad++, HWND focus class Scintilla khớp UIA
+  NativeWindowHandle, metadata password/focus/enabled/process an toàn. Worker
+  hỏi các GET scalar readonly/selection/mode bằng SendMessageTimeout 40ms;
+  timeout/unknown/readonly/OVR/multiple/rectangular selection đều pass-through.
+  Không đọc text/value/clipboard, không IPC/COM trong keyboard callback.
+- Sửa thêm sự kiện focus của autocomplete: ListBox item từng reset từ đang
+  gõ dù keyboard focus vẫn ở editor. Chỉ giữ composition với ListBox/ListBoxX
+  cùng UI thread/frame với editor đã phân loại, permit mới, epoch/foreground/
+  HWND focus không đổi. Giữ reset cho focus thật, con trỏ, menu/shortcut.
+- Thoát/xác minh process dừng trước mỗi build; bản cuối Zig 0.13.0/O2/x64.
+  Kiem tra.cmd pass: 19 vendor files, 48 Python tests, 1.892 native checks,
+  8 TSF smoke checks, 28 persistence checks. Có thêm 16 regression policy
+  Scintilla và 9 checks popup Win32 ẩn/owner promotion/negative identity.
+  Foreground harness bản cuối đạt 26 cases; DLL/TSF/data/vendor không đổi.
+- 8 ca gõ trên binary cuối với autocomplete bật: Telex, VNI, correction,
+  undo, English, ngữ cảnh, chèn giữa dòng và reset sau Left/Right. Readonly
+  native báo permitted=0 và gõ thử không đổi nội dung; trở lại writable báo
+  permitted=1. OVR báo permitted=0, đã khôi phục INS. Chi tiết TEST_REPORT.
+- Test học chỉ dùng `.cache/notepad-plus-test/personal.tsv`; có `protect tôii`
+  sau undo. SHA256 state thật trước/sau không đổi. Tab kết quả thử lưu dưới
+  cache rồi đóng, trở lại `new 15`; không sửa tài liệu gốc của người dùng.
+- Bàn giao 18:06:03 (Asia/Saigon): enabled Telex/autocorrect/hook-ready/
+  learning-on, file cá nhân mặc định; shortcut Start Menu đúng, UniKey không
+  chạy. Startup đã có sẵn và target đúng; giữ trạng thái này, không bật/tắt
+  autostart trong phiên. TSF chưa cài/bật. Không thử lại Chrome/Zalo/Office.
+- Cập nhật README/AGENTS/WINDOWS_INTEGRATION/ARCHITECTURE_REVIEW, manifest hash
+  và tạo lại ZIP bằng package.py. Phạm vi Notepad++ mới chỉ 8.9.7/UTF-8/INS;
+  chưa xác minh plugin, mọi encoding, multiple/column input hoặc mọi phiên bản.
+- Tiếp theo: mở rộng ca theo lỗi thực tế; thử TSF composition/caret/focus
+  trước khi coi TSF hỗ trợ Notepad++. Benchmark core không chạy lại vì engine/
+  correction/data không đổi; chưa có số đo latency UIA/SendInput trong app.
+- ZIP cuối đã kiểm tra CRC, đủ 94 tệp khớp byte với repo và ba SHA256 binary
+  khớp manifest; không state/cache/compiler/Git hoặc dữ liệu cá nhân.
+
+## Kiểm tra XArena — 06/10/2026
+
+- Ảnh người dùng tại phòng đấu XArena cho thấy ô chat giữ nguyên chuỗi Telex
+  `thuwr treen`, chưa tạo `thử trên`; vì vậy chưa thể coi XArena là tương thích.
+- Probe đầu lúc 18:13:32 thực ra bắt vào Codex sau khi người dùng quay lại gửi
+  ảnh, không phải XArena; kết luận metadata `permitted=1` từ probe đó đã được
+  loại bỏ. Bộ đo nền chờ đúng process ghi nhận XArena lúc 18:47:25: process
+  `Arena`, foreground `FLUTTER_RUNNER_WIN32_WINDOW`, focus `FLUTTERVIEW`,
+  layout `0x04090409`, nhưng `safe-window=0`, `permitted=0`, host-policy=30.
+- Xác minh token: `Arena.exe` ở `C:\Program Files\XArena\Arena.exe`, chữ ký EV
+  hợp lệ của CONG TY TNHH X ARENA, manifest `requireAdministrator`, integrity
+  high RID 12288; VietGPT quyền thường medium RID 8192. Đây là bảo vệ UIPI/
+  higher-integrity dự kiến, không phải lỗi Telex hoặc layout.
+- Sau khi người dùng chấp nhận UAC, VietGPT chạy high RID 12288 và người dùng
+  xác nhận trực tiếp `tooi dduowcj ` → `tôi được ` trong ô chat XArena 9.4.
+  Không nhấn Enter trong lần xác minh cuối; không đọc nội dung ô qua UIA.
+- Thêm `Bat bo go XArena (Admin).cmd`: chỉ theo lựa chọn người dùng, dừng host
+  cũ rồi mở đúng binary quyền quản trị; không autostart/service, không nới
+  policy higher-integrity. Sau XArena phải thoát bằng Ctrl+Shift+F12/menu khay
+  rồi mở host thường. Binary/engine/data không đổi; cần kiểm tra launcher sau
+  khi thoát phiên high hiện tại trước khi coi luồng restart tự động đã pass.
+- Kiểm tra tĩnh launcher: binary tồn tại, nhánh phát hiện phiên hiện tại trả
+  non-admin như dự kiến; chưa kích hoạt lại UAC để không làm gián đoạn host high
+  đang gõ được trong XArena. Tạo lại ZIP: CRC pass, 95 tệp, có launcher mới;
+  README/STATUS/TEST_REPORT trong gói khớp byte với repo.
+- Theo yêu cầu tiếp theo, thêm `Mo VietGPT va XArena.cmd`: tự yêu cầu UAC,
+  dừng host cũ, chờ host quyền cao khởi động thành công rồi mới mở XArena;
+  tìm `Arena.exe` trong Program Files và Program Files (x86), báo lỗi thay vì
+  mở game không có bộ gõ. Không đổi binary, autostart, registry hoặc service.
+- Kiểm tra tĩnh pass: đường dẫn cài hiện tại và binary VietGPT đều tồn tại,
+  nhánh phiên hiện tại nhận đúng non-admin; không chạy end-to-end để giữ host
+  high đang hoạt động. ZIP tạo lại: CRC pass, 96 tệp, có cả hai launcher
+  XArena và không chứa `.cache`.
+
+## Bật học local an toàn — 06/10/2026
+
+- Theo yêu cầu học từ nhanh hơn, đã chạy `VietGPT.exe --learning-on` và
+  xác minh `state/personal.tsv` có `learning\t1` lúc **19:16:32**
+  (Asia/Saigon); process VietGPT đang chạy.
+- Không bật keylogger hoặc lưu lịch sử câu/phím. Cơ chế giữ nguyên
+  phạm vi: chỉ lưu token khi người dùng Backspace hoàn tác một lần tự
+  sửa, hoặc cặp từ/ngoại lệ do người dùng chủ động nhập; không lưu
+  thời điểm, tên ứng dụng, surrounding text, clipboard hay gửi mạng.
+- Không đổi source/binary/engine/data và không chạy lại regression; thay
+  đổi duy nhất ngoài tài liệu là công tắc trong file cá nhân local.
+
+## Sửa nhận diện Microsoft Word — 06/10/2026
+
+- Ảnh người dùng cho thấy Word giữ nguyên chuỗi Telex. Lúc kiểm tra,
+  `WINWORD.EXE` đang mở nhưng VietGPT không chạy; đã bật lại host và đồng thời
+  xác nhận policy cũ từ chối các phần tử focus custom của Word.
+- Thêm nhận diện fail-closed cho editor Word: đúng `WINWORD.EXE`, HWND focus
+  class `_WwG`, ancestor UIA Document cùng process, TextPattern tồn tại và
+  DocumentRange báo readonly=false. Màn hình Start `NetUIHWND`, password,
+  readonly, sai process/class/document hoặc metadata thiếu vẫn pass-through.
+- Mở rộng `--inspect-focus` bằng control type, class focus và chuỗi ancestor
+  chỉ chứa metadata; không đọc name/value/document text hay clipboard.
+- Build Zig 0.13.0/O2/x64 pass. `Kiem tra.cmd`: **19 vendor files, 50 Python
+  tests, 1.906 native checks, 8 TSF smoke checks, 28 persistence checks**.
+  Harness chung mất foreground nên không tính pass; bằng chứng 26 ca trước
+  không bị ghi đè. Computer-use không trả native window nên chưa có xác nhận
+  gõ foreground Word trên binary cuối.
+- Host cuối được bật với file cá nhân mặc định; lúc **19:32:44** báo `running
+  enabled telex autocorrect hook-ready learning-on`, không có UniKey chạy.
+  Source/docs/binary được đóng gói lại; ZIP có 103 tệp, không state/cache/Git.
+
+## Tự động lưu cặp sửa/ngoại lệ — 06/10/2026
+
+- Khi công tắc học bật, hook Windows và `TypingSession` Python tự lưu đúng
+  cặp token trước/sau một autocorrect đã thực sự áp dụng. Backspace
+  hoàn tác thay cặp bằng ngoại lệ giữ nguyên. Tắt học chặn cả hai loại ghi.
+- Chỉ ghi cặp nếu cùng correction đúng khi không có ngữ cảnh, tránh biến
+  rule context-only thành cặp cá nhân vô điều kiện. Vẫn không lưu câu,
+  chuỗi phím, app, thời điểm, clipboard hay surrounding text; hook chỉ xếp
+  mutation và worker thực hiện lock/I/O.
+- UI tray/manager/demo đổi nhãn thành **Tự lưu cặp sửa/ngoại lệ**;
+  giữ file `VietGPT-Personal\t1` tương thích và CLI cũ.
+- Build host bằng Zig 0.13.0/O2/x64 sau khi xác minh process cũ đã dừng.
+  `Kiem tra.cmd`: 19 vendor files, **50 Python tests**, **1.906 native checks**,
+  8 TSF smoke checks và 28 persistence checks pass. Harness học foreground
+  trên fixture `.cache`: **11 checks pass**; process thứ hai: **2 restart checks pass**.
+- Binary SHA256 mới ghi trong `docs/build.json`; engine DLL/TSF/data không đổi.
+  Chưa chạy lại 26-case foreground harness thường, benchmark hay ma trận app.
+- Sau fix thứ tự worker để pair đến muộn không xóa ngoại lệ undo mới
+  hơn, ba lần thử lại harness foreground trên binary cuối đều mất focus
+  và bị loại; không ghi đè bằng chứng 11+2 pass trước fix một dòng này.
+- Bật lại host bản mới bằng launcher chính với file cá nhân mặc định;
+  xác minh lại binary cuối lúc **19:36:04**
+  (Asia/Saigon): `running enabled telex autocorrect hook-ready learning-on`,
+  file giữ `VietGPT-Personal\t1` và `learning\t1`.
+- Tạo lại ZIP: **103 tệp**, CRC/docs và ba hash binary khớp manifest;
+  loại `state`, `.cache`, Git và dữ liệu cá nhân.
+
+## Chẩn đoán “học từ không hoạt động” — 07/10/2026
+
+- Ảnh người dùng cho thấy `neesuu`, `looixi`, `suwa` không được đổi
+  thành `nếu`, `lỗi`, `sửa`. Trạng thái lúc **07:35:50** (Asia/Saigon)
+  là `running enabled telex autocorrect hook-ready learning-on`; file cá
+  nhân cũng có `learning\t1`, 1 pair và 0 protect. Không phải do toggle tắt.
+- Reproduce bằng `VIETGPT_PERSONAL_FILE` fixture: input ảnh cho
+  `neesuu looixi sưa`; corrector phân loại cả ba raw token là
+  `unknown-latin`, giữ nguyên, không suggestion. Telex chuẩn
+  `neeus looix suwra` cho `nếu lỗi sửa`.
+- Nguyên nhân: auto-learning hiện chỉ lưu cặp trước/sau khi corrector
+  đã biết và áp dụng correction. Nó không suy ra target cho typo mới,
+  không quan sát edit sau đó và không đọc câu quanh con trỏ. Vì không có
+  correction nên không có pair để tự lưu.
+- Không đổi source/binary/state thật và không chạy regression. README và
+  PERSONAL_DICTIONARY được làm rõ giới hạn; các pair trên có thể
+  thêm tường minh nếu người dùng muốn.
+
+## Suy luận lỗi mới và tự lưu — 07/10/2026
+
+- Đã thêm bộ suy luận local chung cho Python và host native. Khi learning bật,
+  lỗi Telex/dấu mới chỉ tự sửa nếu target dictionary có tần suất tối thiểu,
+  khoảng cách nhỏ, bằng chứng mạnh và đúng một ứng viên tốt nhất. Ví dụ đầu vào
+  `neesuu looixi suwa ` nay thành `nếu lỗi sửa ` ngay lần đầu.
+- Cặp thực tế sau composition được xếp vào worker và lưu trong
+  `state/personal.tsv`; restart dùng lại cặp. Backspace hoàn tác vẫn chuyển
+  thành ngoại lệ. Learning-off tắt suy luận mới; rule/cặp đã xác nhận vẫn hoạt động.
+- Bảo vệ có trước suy luận: English/tên/code/từ hợp lệ và ca mơ hồ giữ nguyên;
+  regression có `need`, `news`, `nguoif`, `lan`, `book`. Rule chỉ đúng nhờ
+  ngữ cảnh không bị biến thành cặp vô điều kiện. Không đọc document/clipboard,
+  không lưu câu, lịch sử phím, app hoặc thời điểm. TSF preview tắt suy luận mới.
+- Build Zig 0.13.0/O2/x64 pass. `Kiem tra.cmd`: **19 vendor files, 53 Python
+  tests, 1.915 native checks, 8 TSF checks, 28 persistence checks**. Harness
+  foreground thường **27 cases pass**; harness học fixture `.cache` **13 checks**
+  và process restart **2 checks** pass. Dữ liệu cá nhân thật không dùng trong test.
+- Benchmark sau warmup: p95 engine **0,0017ms**, boundary Python **0,0069ms**,
+  context Python **0,0044ms**, context native **0,0010ms**; không đại diện
+  latency UIA/hook/SendInput hay precision ngoài corpus.
+- Hash binary cuối ghi trong `docs/build.json`. Host bản mới đã bật lại bằng
+  file cá nhân mặc định lúc **07:45:52** và báo `running enabled telex
+  autocorrect hook-ready learning-on`. ZIP bàn giao được tạo lại, CRC pass,
+  không chứa `state`, `.cache`, Git hoặc dữ liệu cá nhân.
+
+## Bảng từ nghi ngờ có ngữ cảnh — 07/10/2026
+
+- Đã thêm hàng chờ local chung cho host Windows và Python. Token không được
+  tự sửa nhưng có gợi ý dictionary sẽ được lưu cùng gợi ý đầu và tối đa 3 từ
+  ngữ cảnh trái do VietGPT vừa gõ. Mỗi source giữ một hàng mới nhất, không có
+  giới hạn riêng theo số hàng.
+- Cửa sổ **Từ điển cá nhân** có bảng `Từ gõ / Gợi ý / Ngữ cảnh trái`.
+  Chọn hàng sẽ điền sẵn source/target; người dùng có thể sửa target rồi
+  **Cho phép học cặp này**, giữ nguyên hoặc bỏ khỏi bảng. Phê duyệt/giữ nguyên
+  xóa hàng chờ tương ứng. Demo Tk có bảng Treeview cùng hành vi.
+- Không đọc nội dung có sẵn trong app, văn bản bên phải, UIA value hay
+  clipboard; không lưu toàn câu, tên app hoặc thời điểm. Hook chỉ tính gợi ý
+  từ bảng RAM và xếp mutation; worker thực hiện lock/I/O. Learning-off chặn
+  tạo hàng mới. TSF preview vẫn không nạp personal store.
+- Xác minh pass: **55 Python tests, 1.919 native checks, 8 TSF checks và 33
+  persistence checks**. Benchmark p95: engine 0,0017ms, boundary 0,0069ms,
+  context Python 0,0044ms, context native 0,0010ms. Tk demo smoke với bảng
+  ba cột và callback quản lý cũng pass.
+- Foreground harness trên binary cuối đã thử trực tiếp và với `--wait-start`
+  nhưng cửa sổ test bị mất foreground; kết quả bị loại, không ghi đè bằng
+  chứng pass của binary trước. Computer Use sau restart không liệt kê native
+  window nên không thể ép focus bằng công cụ đó.
+- Host cuối đã bật lại bằng file cá nhân mặc định lúc **08:07:40** và báo
+  `running enabled telex autocorrect hook-ready learning-on`.
+
+### Bỏ giới hạn số hàng
+
+- Theo yêu cầu tiếp theo, đã bỏ hard cap 256 hàng review ở cả C++ và Python.
+  Cùng một source vẫn ghi đè hàng cũ; source mới luôn được nhận nếu file còn
+  hợp lệ theo giới hạn dung lượng chung. Regression tạo/roundtrip **300 hàng** pass.
+- Host binary không giới hạn hàng đã bật lại lúc **08:13:25**, trạng thái
+  `running enabled telex autocorrect hook-ready learning-on`.
+
+### Lưu cặp đã loại khỏi hàng chờ
+
+- `Bỏ khỏi hàng chờ` nay chuyển đúng cặp `source → suggestion` sang danh sách
+  **Đã loại khỏi hàng chờ** trong personal store. Cặp đó không được đưa vào
+  hàng chờ/gợi ý lại sau reload hoặc restart; gợi ý khác cho cùng source không
+  bị chặn. Nút **Gợi ý lại** xóa quyết định loại bỏ.
+- Native manager và demo Tk đều hiển thị danh sách này. Approve/protect xóa
+  các dismiss cũ của source. Xác minh cuối: **55 Python tests, 1.920 native
+  checks, 8 TSF checks, 35 persistence checks và Tk smoke pass**.
+- Host binary cuối đã bật lại lúc **08:16:54** và báo `running enabled telex
+  autocorrect hook-ready learning-on`.
+
+### Căn giữa cửa sổ Từ điển cá nhân
+
+- Cửa sổ native không còn dùng vị trí `CW_USEDEFAULT`. Mỗi lần mở, nó chọn
+  màn hình gần con trỏ, căn tâm ngang và đặt tâm dọc ở 50% vùng làm việc
+  (giữa dải 30%–70%); vẫn giữ kích thước 790×690 để không cắt bộ điều khiển.
+- Nếu vùng làm việc nhỏ hơn cửa sổ, kích thước được giới hạn theo vùng làm
+  việc. Self-test thêm hai ca định vị; build Zig 0.13.0/O2/x64 pass và tổng
+  **1.922 native checks pass**.
+- Đo cửa sổ thật trên vùng làm việc `0,40–2560,1440`: rect
+  `885,395–1675,1085`, tâm ngang `1280 = 1280`, vị trí tâm dọc `50%`.
+  Host dùng file cá nhân mặc định vẫn chạy lúc **08:18:09**:
+  `running enabled telex autocorrect hook-ready learning-on`.
+
+### Trả focus sau khi xử lý lựa chọn cá nhân
+
+- Sau **Cho phép học cặp này** hoặc **Không tự sửa từ này**, manager native
+  chờ worker lưu xong, dựng lại bảng, chọn dòng nghi ngờ kế tiếp và nạp sẵn
+  source/target của dòng đó. Nếu vừa xử lý dòng cuối, nó chọn dòng ngay trước;
+  nếu hết hàng thì để bảng rỗng nhưng vẫn trả focus về bảng.
+- Sau **Xóa lựa chọn đã học**, focus trở lại danh sách lựa chọn; giữ cùng chỉ
+  số để chọn dòng kế tiếp, hoặc lùi một dòng khi vừa xóa dòng cuối.
+- Thêm `scripts/test_personal_focus.py` dùng fixture riêng dưới `.cache` và
+  chế độ host `--integration-test-personal-focus`; không đọc/ghi
+  `state/personal.tsv`. Build Zig 0.13.0/O2/x64 pass; `Kiem tra.cmd` pass:
+  19 vendor files, **55 Python tests, 1.925 native checks, 8 TSF checks,
+  35 persistence checks và 6 focus integration checks**.
+- Không đổi hook, SendInput, engine, dữ liệu correction hay input policy;
+  vì vậy không chạy lại foreground typing harness. SHA256 exe mới được ghi
+  trong `docs/build.json`.
+- `scripts/package.py` nay loại cả thư mục chẩn đoán `.sentry-native` cùng
+  cache/state/Git. ZIP được tạo lại và đối chiếu **98 tệp**: CRC và nội dung
+  byte-for-byte với repo đều pass; không chứa fixture hoặc dữ liệu cá nhân.
+
+## Khảo sát lịch sử clipboard kiểu ClipX — 09/10/2026
+
+- Đã đọc lại `AGENTS.md`, `README.md`, toàn bộ `STATUS.md`, kiểm tra Git và mã
+  host hiện có. Repo vẫn chưa có commit nền; toàn bộ source đang untracked nên
+  phiên này chỉ phân tích và cập nhật tài liệu, không sửa binary/engine/hook.
+- Kiểm tra tĩnh bộ cài người dùng cung cấp tại
+  `D:\02. PC\01. Nhung thu can cai\clipx-1.0.3.9g-setup-x64.exe`: 215.358 byte,
+  SHA256 `4D63764DB4FDC6A8AC3BE2EC39CA9F4F30CAB47AF43B706DA1AF641C9104BAC5`,
+  NSIS 2/LZMA, không có chữ ký Authenticode hoặc metadata version. Không chạy
+  hay cài bộ cài này trên máy làm việc.
+- 7-Zip trích tĩnh vào `.cache/clipx-static`: `clipx.exe` là PE AMD64,
+  423.424 byte, ngày build trong gói 28/07/2008, SHA256
+  `637D77A8B79F738686F5099CA0A996481F369A2550BD4B56F5B4B844A50FA58E`,
+  cũng không ký số. Gói còn `click.wav`, `whatsnew.txt`, uninstaller và DLL
+  StartMenu của NSIS; không có source hoặc giấy phép để tái sử dụng mã.
+- Chuỗi/import tĩnh cho thấy ClipX dùng clipboard viewer API cũ, đọc/ghi
+  clipboard, history `.clx`, INI, popup/hotkey, text/bitmap/file list và plugin.
+  Changelog xác nhận hotkey có thể cấu hình, menu paste/preview, lưu/nạp history
+  và Vista clipboard API. Windows Defender platform 4.18.26080.4-0 quét riêng
+  installer và `clipx.exe` đều báo không phát hiện đe dọa; kết quả này không
+  thay thế chữ ký, provenance hoặc phân tích runtime.
+- VietGPT hiện chỉ đăng ký `Ctrl+Shift+Space` và `Ctrl+Shift+F12`; chưa gọi API
+  clipboard. Có thể thêm `Ctrl+Shift+V` bằng hotkey ID riêng và mô-đun clipboard
+  native mà không phụ thuộc ClipX. Nên dùng `AddClipboardFormatListener` thay
+  chuỗi viewer cũ, worker riêng cho đọc/ghi đĩa, popup lịch sử trên UI thread và
+  giữ keyboard hook không I/O/chờ clipboard.
+- Phạm vi MVP được đề xuất là text Unicode trước: opt-in mặc định tắt, tối đa
+  số mục/dung lượng, loại trùng, nút xóa/pause, file local mã hóa bằng DPAPI
+  theo tài khoản Windows và không lưu app/thời điểm. Khi chọn một mục, chỉ tự
+  paste vào target vừa được policy xác nhận writable/non-password; target không
+  rõ thì chỉ đặt lại clipboard hoặc từ chối. Bitmap/file-list, tìm kiếm, ghim
+  và plugin là giai đoạn sau.
+- `Ctrl+Shift+V` là phím phổ biến cho paste plain-text ở trình duyệt/terminal;
+  hotkey toàn cục sẽ chiếm tổ hợp này nếu đăng ký thành công. Vì vậy cần cho đổi
+  phím và nếu đăng ký lỗi thì chỉ tắt mô-đun clipboard, không làm host VietGPT
+  thoát như hai hotkey lõi hiện tại.
+- Máy hiện có mục cài ClipX tại `C:\Program Files\ClipX`; `clipx.exe` cài đặt
+  khớp byte/hash với bản trích từ installer và không có process ClipX chạy.
+  Không mở file history/cấu hình hoặc đọc clipboard hiện tại. Probe đăng ký rồi
+  nhả ngay cho thấy global `Ctrl+Shift+V` đang khả dụng (`RegisterHotKey=true`).
+- Rủi ro còn mở: Windows clipboard không cho biết chắc nội dung có phải mật
+  khẩu/token; DPAPI chỉ bảo vệ dữ liệu trên đĩa, không ngăn tiến trình cùng user
+  khi phiên đã mở. Cần người dùng chốt chính sách lưu (chỉ phiên hay qua restart),
+  giới hạn/expiry và hành vi với ứng dụng mật khẩu trước khi triển khai.
+- Không build, không chạy regression/harness, không thay trạng thái host/cài đặt
+  và không tạo lại ZIP vì chưa có thay đổi sản phẩm; `.cache/clipx-static` chỉ là
+  artefact chẩn đoán đã thuộc phạm vi loại khỏi gói. Lúc **22:11:04** có process
+  VietGPT PID 3380 `Responding=True`; lệnh status quyền thường không nhận được
+  output từ host hiện tại, phù hợp giới hạn UIPI đã ghi, nên không suy lại
+  mode/hook/learning.

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "sources": ["khoogn", "khoongn", "khôgn"],
+      "target": "không",
+      "left": [["tôi"], ["bạn"], ["anh"], ["chị"], ["em"], ["mình"], ["chúng", "ta"], ["chúng", "tôi"], ["chúng", "mình"]]
+    },
+    {
+      "sources": ["biêt", "biets", "biét"],
+      "target": "biết",
+      "left": [["tôi"], ["bạn"], ["không"], ["chưa"], ["đã"], ["muốn"]]
+    },
+    {
+      "sources": ["hiêu", "hiêuu"],
+      "target": "hiểu",
+      "left": [["tôi"], ["bạn"], ["không"], ["chưa"], ["đã"], ["muốn"]]
+    }
+  ]
+}

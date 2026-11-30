@@ -1,0 +1,7 @@
+LIBRARY "VietGPT.TSF"
+EXPORTS
+    DllCanUnloadNow
+    DllGetClassObject
+    DllRegisterServer
+    DllUnregisterServer
+    vg_tsf_self_test

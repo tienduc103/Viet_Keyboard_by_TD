@@ -1,0 +1,5 @@
+# Store and check out every file byte-for-byte as it is in the working tree.
+# Git for Windows defaults to core.autocrlf=true, which would turn LF into CRLF
+# on checkout. The .cmd launchers need CRLF and scripts/verify_vendor.py checks
+# the SHA256 of vendored files, so no end-of-line conversion is done at all.
+* -text

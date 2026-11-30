@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>VietGPT Chrome input test</title>
+<style>
+body{font:20px sans-serif;max-width:800px;margin:32px auto}
+input,textarea,[contenteditable]{display:block;box-sizing:border-box;font:24px sans-serif;width:100%;padding:12px;margin:10px 0 24px;border:1px solid #888;min-height:55px}
+</style>
+<h1>VietGPT Chrome input test</h1>
+<p>Local test only. No network requests, scripts, form submission or key logging.</p>
+<p>Telex: <code>thuwr tooi dduowcj </code> → <code>thử tôi được </code>.
+VNI: <code>to6i d9u7o7c5 </code> → <code>tôi được </code>.</p>
+<p>Also test the Chrome address bar, with an inline suggestion selected, without
+a suggestion, and with text to the right of the caret. Do not press Enter
+to submit test searches. Readonly and password are metadata safety fixtures;
+never enter a real password here.</p>
+<label>Text input <input id="plain" autocomplete="off" aria-label="Text input"></label>
+<label>Textarea <textarea id="multi" aria-label="Textarea"></textarea></label>
+<label>Contenteditable <div id="rich" contenteditable="true" role="textbox" aria-label="Contenteditable"></div></label>
+<label>Editable combobox <input id="combo" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Editable combobox"></label>
+<label>Textarea combobox <textarea id="search_combo" role="combobox" aria-expanded="false" aria-label="Textarea combobox"></textarea></label>
+<label>Readonly combobox <input id="readonly_combo" role="combobox" aria-expanded="false" readonly value="readonly" aria-label="Readonly combobox"></label>
+<label>Password combobox <input id="password_combo" type="password" role="combobox" aria-expanded="false" aria-label="Password combobox"></label>
+<label>Selection only combobox <select id="selection_combo" aria-label="Selection only combobox"><option>Choose</option><option>Second option</option></select></label>
+<label>Readonly <input readonly value="readonly" aria-label="Readonly"></label>
+<label>Password <input type="password" aria-label="Password"></label>

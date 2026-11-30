@@ -1,0 +1,25 @@
+{
+  "valid": [
+    "cô", "có", "cơ", "cố", "cờ", "cổ", "cỗ", "cộ", "cửa", "của", "cứng", "cũng", "cùng", "mời", "mới", "môi", "mỗi", "mọi", "mối", "mốt", "một",
+    "đừng", "đúng", "đứng", "nam", "năm", "nằm", "cam", "cảm", "cắm", "câm", "cua", "voi", "với", "vơi", "thi", "thì", "thị", "nha", "nhà", "nhã", "nhả",
+    "chi", "chị", "chỉ", "chí", "tu", "tư", "từ", "tự", "tử", "tủ", "on", "ơn", "ổn", "ôn", "ồn", "đen", "đến", "đèn", "đá", "đã", "đa", "đàng", "đang", "đáng", "đăng", "đẳng",
+    "đề", "để", "đe", "đè", "độc", "đọc", "đốc", "dọc", "dụng", "dùng", "dừng", "dựng", "lá", "là", "lạ", "lắm", "làm", "lời", "lỗi", "lợi", "lối", "lõi",
+    "muộn", "muốn", "nêu", "nếu", "nối", "nói", "nổi", "nội", "nới", "sữa", "sửa", "sưa", "sẻ", "sẽ", "tỏi", "tối", "tới", "tôi", "tơi", "thằng", "thẳng", "tháng",
+    "vé", "vẻ", "vẽ", "về", "vệ", "cháo", "chào", "chứa", "chữa", "chưa", "giò", "giờ", "gỡ", "gõ", "hiệu", "hiểu", "biệt", "biết", "căn", "cân", "cần", "cận", "phái", "phải",
+    "gì", "gia", "già", "giá", "giả", "giỏ", "giữ", "giữa", "giúp", "giấy", "giày", "giải", "giới", "giường", "giêng", "giếng", "giết", "gieo", "gin", "gìn", "ghi", "ghế", "ghe",
+    "nghe", "nghĩ", "nghỉ", "nghiêm", "nghiệp", "nghiêng", "quá", "qua", "quả", "quê", "quý", "quỹ", "quy", "quỳ", "quỷ", "quyền", "quyển", "quyết", "quỳnh", "quýt", "quắc", "quăng",
+    "quân", "quần", "quốc", "quở", "quơ", "quen", "quẹo", "quẹt", "quay", "quai", "quan", "quang", "quanh", "quát", "qui",
+    "người", "được", "không", "tiếng", "việt", "thuở", "thuê", "huế", "khuya", "khuyên", "khuỷu", "tuyệt", "chuyện", "nguyễn", "nguyệt", "xuyên", "thuyền", "truyền", "luyện", "suýt", "tuýp", "huých", "uỵch",
+    "hoa", "hòa", "hoà", "khỏe", "khoẻ", "thúy", "thuý", "xòe", "xoè", "ngoằn", "ngoặt", "hoặc", "hoạch", "ngoảnh", "ngoáy", "ngoại", "toàn", "toán", "xoắn", "loằng", "thoáng", "khuấy", "quấy", "khuất", "xuất",
+    "ăn", "ấy", "ở", "ơi", "yêu", "yếu", "yên", "yến", "ý", "ước", "ừ", "ờ", "ừm", "oái", "ối", "ạ", "à", "á", "ả", "ã", "anh", "em", "xoong", "boong", "moóc", "soóc",
+    "ngày", "nghề", "nhất", "những", "trường", "nắng", "mặt", "đặt", "bắt", "mắt", "cắt", "sắc", "mận", "rất", "vật", "bậc", "gấp", "đẹp", "thép", "mét", "nét", "lệch", "ếch", "bệnh", "kênh", "mênh",
+    "thêm", "nến", "bếp", "hết", "đều", "chính", "thích", "kính", "xinh", "lịch", "tím", "đỉnh", "hình", "nhịp", "ít", "tiu", "bóng", "bọc", "tốt", "dốc", "hộp", "bớt", "lớp", "bơi", "đơn", "thơm",
+    "mứt", "ức", "sức", "ngửi", "gửi", "cưới", "tươi", "rượu", "hươu", "bưu", "lưu", "cứu", "phút", "cúp", "cục", "búa", "mùa", "nhúng", "ty", "dự", "án", "cháu", "chao", "kia", "kìa", "kỷ", "kỳ", "kể", "ké", "kem", "kiên", "kiếm",
+    "ban", "bàn", "bạn", "bài", "báo", "bảo", "chúng", "chung", "minh", "mình", "khong", "dang", "phim", "phím", "trong", "trên", "tên", "cao", "thao", "xanh"
+  ],
+  "invalid": [
+    "ngừoi", "đươc", "tôii", "khongg", "ngườii", "đượcc", "khôngg", "tiếgn", "việtt", "phímm", "chàoo", "cảmm", "bạnn", "vớii", "mộtt", "nàyy", "nhữgn", "cũgn", "đúgn", "muốnn", "đườgn", "trườgn", "ngàyy", "việcc",
+    "khôgn", "khoogn", "viẹc", "đăgn", "cuả", "ngừơi", "chíêu", "tòan", "hòan", "thúân", "neesuu", "looixi", "nguoif", "tool", "chat", "hook", "git", "tree", "hoc", "biet", "viet", "cac", "tot", "dep",
+    "bnafn", "nafyu", "dujgn", "cxhuwa", "mowius", "tieesngg", "ka", "ko", "ge", "ngi", "cy", "ci", "ce", "gha", "ngha", "qa", "f", "j", "w", "z", "m", "n", "ng", "kh", "đs", "dc", "hello", "world", "api", "gpu", "foo@bar", "vn30"
+  ]
+}
