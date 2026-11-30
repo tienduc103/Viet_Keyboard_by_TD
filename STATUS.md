@@ -1,5 +1,20 @@
 # Tiến độ — Bàn phím VietGPT
 
+## D-03 — đo nguyên nhân hook bị cài lại — 30/11/2026 (phiên a6, người dùng đã duyệt)
+
+Bối cảnh: `hook_reinstalls` tăng nhanh cả khi foreground chạy quyền thường (phiên f4 thấy 3 lần/3 phút
+khi foreground là Orca), nên `foregroundAboveHost()` không giải thích hết. Mỗi lần cài lại xóa từ đang gõ dở.
+
+- `native/host/keyboard_hook.hpp`: `lastKeyboardHookTick`, `lastMouseHookTick`. Ghi `hook.reinstall` cho
+  50 lần đầu rồi cứ 10 lần ghi 1 (trước đây chỉ 3 lần đầu).
+- `native/host/telemetry.hpp`: `reinstallEvidence()` thêm `keyboard_age_ms`, `mouse_age_ms`, `input_age_ms`,
+  `tick_gap_ms`; thêm `process=` (tên exe) chỉ khi `log_detail=1`. Không có chữ đã gõ.
+- Đọc kết quả: chỉ một hook im → hook đó chết thật; cả hai im mà `input_age_ms` nhỏ → đầu vào hook không
+  thấy (touchpad/bút); `tick_gap_ms` lớn hơn hẳn 5000 → luồng UI của host bị nghẽn.
+- Kiểm thử trên `build-next-a6\VietGPT.exe` (worktree): build OK, `--self-test` 5.294, personal 64,
+  log 8 + 18 lệnh ghi, unittest 67. **Chưa chạy** `test_integration` (để phiên 62 chạy khi triển khai chung).
+- Việc tiếp: sau vài giờ dùng bản mới, đọc các dòng `hook.reinstall` rồi chọn cách sửa.
+
 ## Tách host thành module — 30/11/2026 (phiên ea; người dùng đã duyệt làm trên branch `refactor/host-modules`)
 
 Không đổi chức năng. `native/windows_host.cpp` 2.449 dòng → điểm ghép 19 dòng + 22 module trong

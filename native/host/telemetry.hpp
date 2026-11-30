@@ -37,9 +37,30 @@ bool foregroundAboveHost() {
     CloseHandle(process);
     return above;
 }
+// Metadata that tells the candidate causes of an input-lag reinstall apart (D-03):
+// one quiet chain (keyboard vs mouse), input the hooks never see (touchpad/pen: both
+// ages large, input recent), or this thread itself blocked (tick_gap_ms well above WatchdogMs).
+std::string reinstallEvidence(DWORD inputTime, ULONGLONG tickGap) {
+    const DWORD tick = GetTickCount();
+    const auto age = [tick](DWORD last) { return last ? std::to_string(tick - last) : std::string("-1"); };
+    std::string evidence = " keyboard_age_ms=" + age(lastKeyboardHookTick.load()) +
+                           " mouse_age_ms=" + age(lastMouseHookTick.load()) +
+                           " input_age_ms=" + std::to_string(tick - inputTime) +
+                           " tick_gap_ms=" + std::to_string(tickGap);
+    // Executable name only with the opt-in support detail, as for the policy records.
+    if (logDetail) {
+        DWORD pid{}; GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+        std::wstring processName;
+        evidence += " process=" + (pid && processAllowed(pid, &processName) ? logUtf8(processName) : std::string("-"));
+    }
+    return evidence;
+}
 void watchdogTick() {
-    static ULONGLONG lastReinstall = 0, lastStats = GetTickCount64();
+    static ULONGLONG lastReinstall = 0, lastStats = GetTickCount64(), lastTick = 0;
     const ULONGLONG now = GetTickCount64();
+    // A tick far later than WatchdogMs means this thread was blocked, and the hooks with it.
+    const ULONGLONG tickGap = lastTick ? now - lastTick : 0;
+    lastTick = now;
     LASTINPUTINFO input{sizeof(input)};
     if (GetLastInputInfo(&input)) {
         const DWORD lag = input.dwTime - lastHookTick.load();
@@ -47,7 +68,7 @@ void watchdogTick() {
         if (static_cast<LONG>(lag) > static_cast<LONG>(HookLagMs) && now - lastReinstall >= ReinstallGapMs) {
             // Checked again every tick, so a hook that really died is reinstalled once that window leaves.
             if (foregroundAboveHost()) ++counters.reinstallsSkipped;
-            else { lastReinstall = now; reinstallHooks("input-lag", lag); }
+            else { lastReinstall = now; reinstallHooks("input-lag", lag, reinstallEvidence(input.dwTime, tickGap)); }
         }
     }
     if (now - lastStats >= StatsEveryMs) { lastStats = now; logStats("periodic"); }

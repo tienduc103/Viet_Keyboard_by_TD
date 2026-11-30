@@ -45,9 +45,14 @@ struct HookTimer {
     }
 };
 
+// Per-hook liveness for the watchdog's reinstall record: which chain went quiet. 0 = not yet called.
+std::atomic<DWORD> lastKeyboardHookTick{0}, lastMouseHookTick{0};
+
 LRESULT CALLBACK keyboard(int code, WPARAM message, LPARAM data) {
     if (code != HC_ACTION) return CallNextHookEx(keyboardHook, code, message, data);
-    lastHookTick.store(GetTickCount(), std::memory_order_relaxed);
+    const DWORD hookTick = GetTickCount();
+    lastHookTick.store(hookTick, std::memory_order_relaxed);
+    lastKeyboardHookTick.store(hookTick, std::memory_order_relaxed);
     HookTimer timer;
     auto key = reinterpret_cast<KBDLLHOOKSTRUCT*>(data);
     if (key->dwExtraInfo == InjectionTag) return CallNextHookEx(keyboardHook, code, message, data);
@@ -161,7 +166,9 @@ LRESULT CALLBACK keyboard(int code, WPARAM message, LPARAM data) {
 }
 
 LRESULT CALLBACK mouse(int code, WPARAM message, LPARAM data) {
-    lastHookTick.store(GetTickCount(), std::memory_order_relaxed);
+    const DWORD hookTick = GetTickCount();
+    lastHookTick.store(hookTick, std::memory_order_relaxed);
+    lastMouseHookTick.store(hookTick, std::memory_order_relaxed);
     if (code == HC_ACTION && (message == WM_LBUTTONDOWN || message == WM_RBUTTONDOWN || message == WM_MBUTTONDOWN || message == WM_MOUSEWHEEL))
         composition.reset();
     return CallNextHookEx(mouseHook, code, message, data);
@@ -169,7 +176,8 @@ LRESULT CALLBACK mouse(int code, WPARAM message, LPARAM data) {
 
 // Windows removes a slow low-level hook without telling anyone. The tray would still say
 // "V" while typing stopped working, so input the hooks missed triggers a reinstall.
-void reinstallHooks(const char* reason, DWORD lagMs) {
+// `extra` carries watchdog metadata only (ages in ms, flags, opt-in executable name), never typed text.
+void reinstallHooks(const char* reason, DWORD lagMs, const std::string& extra = {}) {
     // Both chains are only touched between messages, so no event can be handled twice.
     HHOOK newKeyboard = SetWindowsHookExW(WH_KEYBOARD_LL, keyboard, instance, 0);
     HHOOK newMouse = SetWindowsHookExW(WH_MOUSE_LL, mouse, instance, 0);
@@ -179,9 +187,11 @@ void reinstallHooks(const char* reason, DWORD lagMs) {
     composition.reset();
     lastHookTick.store(GetTickCount());
     const auto count = ++counters.hookReinstalls;
-    const std::string detail = std::string(" reason=") + reason + " lag_ms=" + std::to_string(lagMs) + " count=" + std::to_string(count);
+    const std::string detail = std::string(" reason=") + reason + " lag_ms=" + std::to_string(lagMs) +
+                               " count=" + std::to_string(count) + extra;
     if (!newKeyboard || !newMouse) activityLog.write("ERROR", "hook.reinstall_failed error=" + std::to_string(error) + detail);
-    // A host below an elevated foreground app legitimately misses its input: keep this quiet.
-    else if (count <= 3) activityLog.write("INFO", "hook.reinstall" + detail);
+    // The cause of repeated reinstalls is still being measured (D-03). Reinstalls are at least
+    // 30 s apart; after the first 50 keep one in 10 so the bounded log is not crowded out.
+    else if (count <= 50 || count % 10 == 0) activityLog.write("INFO", "hook.reinstall" + detail);
 }
 }  // namespace
