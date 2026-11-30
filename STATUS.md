@@ -1,28 +1,36 @@
 # Tiến độ — Bàn phím VietGPT
 
-## Refactor hiệu năng lõi, giữ nguyên hành vi — 30/11/2026 (phiên 62)
+## Refactor hiệu năng lõi và sửa lỗi Backspace (D-02) — 30/11/2026 (phiên 62)
 
-Commit refactor trên `1c39417`. Sao lưu: `.cache/backups/pre-refactor-2026-11-30/`.
+Commit refactor `97d9c9a`, commit sửa lỗi ngay sau. Sao lưu trước khi sửa: `.cache/backups/pre-refactor-2026-11-30/`.
+Công cụ đối chiếu và corpus: `.cache/refactor-parity-2026-11-30/`.
 
-- `windows_core.hpp`: `telexDistance` dùng hàng DP trên stack; `Corrector` tính sẵn
-  `accentSkeleton` của `novelCandidates` và dựng `syllableRules()` trong constructor, không còn
-  dựng lần đầu trong hook; `correct()` chuẩn hoá một lần; `Composition::boundary` dùng lại kết quả
-  `correct()` khi token không đổi; gom `LiteralSymbols`, `clearUndo/clearReview`.
-- `personal_store.hpp`: `serializePersonal` (đo dung lượng hàng chờ không cần decode lại),
-  `eraseDismissedFor`. `windows_host.cpp`: `hostIntegrity()` cache, helper `documentReadOnly`.
-  `correction.py`: `_refresh_personal_words`, chỉ mục `telex_by_skeleton`.
-- **Kiểm chứng:** công cụ đối chiếu build với header cũ và mới, chạy 54.371 token và 36.860 chuỗi
-  phím × 4 chế độ, cộng chuỗi thao tác personal store: 201.893 dòng giống hệt từng byte, 3/3 lần.
-  Lõi nhanh khoảng 2,2 lần (870 → 395 ms); `boundary` p50 1,5 → 0,8 µs, p95 2,0 → 1,1 µs.
-  Trên `build-next\`: vendor 19, Python 67, native 3.389, TSF 8, personal 64, log 8 + 18.
-  Chưa chạy `test_personal_focus.py` và `test_integration.py` (cần thoát host, giữ foreground).
-  Bản build cuối có thêm `diagnostics.hpp`/`build_windows.py` của phiên a6.
-- **Lỗi có sẵn, chưa sửa:** `Composition::backspace` gán `raw = word` (chữ đã ghép), rồi
-  `engine.compose(raw)` đưa ký tự như `â` vào UniKey như một phím. Gõ `aac`, Backspace, `@`, Backspace,
-  `oo` cho ra `âoo`. Khi engine đã qua nhiều từ, cùng đường này ném `Invalid UTF-8 from engine`
-  (5.296/36.860 chuỗi trong công cụ, bản cũ và mới như nhau); trong hook, lỗi này gọi `failInput()`
-  và tắt bộ gõ. Công cụ: `.cache/refactor-parity-2026-11-30/`.
-
+- **Refactor, giữ hành vi** (`97d9c9a`). `windows_core.hpp`: `telexDistance` dùng hàng DP trên stack;
+  `Corrector` tính sẵn `accentSkeleton` của `novelCandidates`, dựng `syllableRules()` trong constructor
+  (không còn dựng lần đầu trong hook); `correct()` chuẩn hoá một lần; `boundary()` dùng lại `correct()`
+  khi token không đổi. `personal_store.hpp`: `serializePersonal`, `eraseDismissedFor`. `windows_host.cpp`:
+  `hostIntegrity()`, `documentReadOnly`. `correction.py`: `_refresh_personal_words`, `telex_by_skeleton`.
+- **Kiểm chứng refactor:** cùng một chương trình build với header 05/11 và header mới, chạy 54.371 token
+  (4.445 được sửa, 19.908 có gợi ý) và 36.860 chuỗi phím × 4 chế độ, cộng chuỗi thao tác personal store:
+  201.893 dòng giống hệt từng byte. Lõi 3.360 → 840 ms (khoảng 4 lần); `boundary` p95 16,1 → 3,3 µs,
+  p99 25 → 5 µs. Đính chính: số "2,2 lần, p95 2,0 → 1,1 µs" ghi trước đó đo trên corpus dính `\r` (CRLF),
+  phần lớn token rơi vào nhánh không phải chữ; kết luận "giống hệt" vẫn đúng trên corpus sạch.
+- **Lỗi D-02 đã sửa:** `Composition::backspace` gán `raw = word` (chữ đã ghép), rồi `engine.compose(raw)`
+  đưa `â`/`đ` vào UniKey như phím: ghép sai chữ và có thể ném `Invalid UTF-8 from engine`, khiến hook gọi
+  `failInput()` và tắt bộ gõ. Đường literal có từ 05/11 (phiên f4 xác nhận); log thật 05–30/11 có
+  `hook_exceptions=0`, chưa thấy xảy ra khi dùng. Sửa: chụp `UkEngine` khi token chuyển sang literal/code,
+  khôi phục khi Backspace đưa `raw` về đúng chỗ bắt đầu; chỗ khác chỉ compose lại khi `raw` là ASCII.
+  Bất biến "gõ rồi xoá ngay một ký hiệu literal (`@`, `/`, `\`, `_`, `=`, `<`, `>`, dấu huyền ASCII)
+  hoặc một chữ số thì không đổi gì" (chuỗi gốc có thêm một Backspace thường): 3.984.528 ca, 0 sai, 0 ngoại lệ; HEAD trước sửa 178.094 sai, 24.497 ngoại lệ.
+  Đối chiếu với HEAD: phần gõ/chốt từ/hoàn tác/gợi ý không đổi dòng nào. Self-test thêm khối hồi quy;
+  bản dựng với lõi cũ trượt self-test này.
+- **Trên `build-next\`** (SHA256 `CA4C77EF…`, có lẫn thay đổi dở của phiên a6/89 trong cây làm việc):
+  vendor 19, Python 67, native 5.294, TSF 8, personal 64, log 8 + 18.
+  **Chưa chạy:** `test_personal_focus.py`, `test_integration.py` (cần thoát host, giữ foreground).
+  Chưa thay `build\VietGPT.exe` đang chạy. Chưa gõ thử trong ứng dụng thật.
+- Chưa làm (đề xuất): tách `windows_host.cpp` thành module (phiên ea đang thử ở bản sao riêng);
+  RAII cho COM; đưa công cụ đối chiếu C++/Python vào `Kiem tra.cmd`; chuỗi balloon của `failInput()`
+  báo sai nguyên nhân khi lỗi là ngoại lệ engine.
 
 ## Rà soát và nâng cấp host 0.3.0 — 05/11/2026
 

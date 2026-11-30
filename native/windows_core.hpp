@@ -264,6 +264,10 @@ struct Engine {
         engine.setCheckKbCaseFunc([this](int* s, int* c) { *s = shift; *c = caps; });
         configure(0);
     }
+    // `engine` keeps pointers into this object (control block, case callback capturing `this`),
+    // and Composition::Resume snapshots rely on them: never copy or move an Engine.
+    Engine(const Engine&) = delete;
+    Engine& operator=(const Engine&) = delete;
     void configure(int method, bool spelling = true, bool restore = true) {
         control.input.setIM(method ? UkVni : UkTelex);
         control.options.spellCheckEnabled = spelling;
@@ -432,11 +436,22 @@ struct Composition {
     // TSF preview leaves this off until caret/focus tracking is verified.
     bool contextual = true;
     bool automatic = true, literal = false;
+    // Engine state from just before the token turned literal/code. After a plain Backspace
+    // `raw` holds composed text (â, đ), which cannot be replayed as keystrokes; deleting the
+    // symbol/digit again restores this instead.
+    struct Resume { bool valid = false; UkEngine engine; std::wstring word, raw; } resume;
     void clearUndo() { undoBefore.clear(); undoAfter.clear(); }
     void clearReview() { reviewSource.clear(); reviewSuggestion.clear(); reviewContext.clear(); }
     void reset() {
-        engine.reset(); raw.clear(); word.clear(); literal = false;
+        engine.reset(); raw.clear(); word.clear(); literal = false; resume.valid = false;
         clearUndo(); clearReview(); leftContext.clear();
+    }
+    // Recompose `raw` from scratch. Only ASCII keystrokes are valid UniKey input; composed
+    // text stays as typed and the engine starts fresh rather than misreading it as keys.
+    std::wstring recompose() {
+        if (asciiWord(raw)) return engine.compose(raw);
+        engine.reset();
+        return raw;
     }
     void advanceContext(const std::wstring& token, wchar_t delimiter) {
         if (!contextual || !automatic || delimiter != L' ') { leftContext.clear(); return; }
@@ -454,12 +469,17 @@ struct Composition {
     bool rawCode() const { return !engine.caps && (uppercaseCode(raw) || corrector.uppercaseCodes.count(raw)); }
     std::wstring key(wchar_t c) {
         clearUndo(); clearReview();
-        bool wasCode = rawCode();
+        const bool wasCode = rawCode(), wasRaw = literal || wasCode;
+        const auto previousWord = word, previousRaw = raw;
         if (raw.size() >= LiteralRawLength) literal = true;
         raw += c;
         if (literalSymbol(c)) literal = true;
-        if (literal || rawCode()) { engine.reset(); word = raw; }
-        else word = wasCode ? engine.compose(raw) : engine.feed(c, word);
+        if (literal || rawCode()) {
+            if (!wasRaw) resume = {true, engine.engine, previousWord, previousRaw};
+            engine.reset(); word = raw;
+        }
+        else if (wasCode) { word = recompose(); resume.valid = false; }
+        else word = engine.feed(c, word);
         return word;
     }
     std::wstring boundary(wchar_t delimiter) {
@@ -496,7 +516,7 @@ struct Composition {
             }
         }
         advanceContext(corrected, delimiter);
-        engine.reset(); raw.clear(); word.clear(); literal = false;
+        engine.reset(); raw.clear(); word.clear(); literal = false; resume.valid = false;
         return corrected + delimiter;
     }
     // Enter/Tab end a word like a space, but the key may submit or move focus:
@@ -517,7 +537,14 @@ struct Composition {
         // Deleting the symbol that made a token literal must not leave the next word uncomposed.
         if (wasLiteral) literal = raw.size() >= LiteralRawLength || raw.find_first_of(LiteralSymbols) != std::wstring::npos;
         // Rebuild engine state when deleting the digit/symbol turns a code back into a word.
-        if ((wasCode || wasLiteral) && !literal && !rawCode()) word = engine.compose(raw);
+        if ((wasCode || wasLiteral) && !literal && !rawCode()) {
+            // A literal/code token shows its raw keys, so deleting back to the raw text it
+            // started from returns exactly to where it left normal typing: continue from there.
+            if (resume.valid && raw == resume.raw) {
+                engine.engine = resume.engine; word = resume.word;
+            } else word = recompose();
+            resume.valid = false;
+        }
         return word;
     }
     void rememberUndo() {

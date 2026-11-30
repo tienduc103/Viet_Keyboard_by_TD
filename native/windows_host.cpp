@@ -1874,6 +1874,32 @@ int selfTest() {
         for (wchar_t key : std::wstring(L"tooi@")) literalState.key(key);
         require(literalState.word == L"tooi@" && literalState.backspace() == L"t\u00f4i", "deleting a literal symbol restores the word");
         require(literalState.key(L's') == L"t\u1ed1i", "typing continues after a restored word");
+        // After a plain Backspace `raw` holds composed text; leaving literal/code mode again must
+        // resume the engine, never replay \u00e2/\u0111 as keys (wrong letters, then "Invalid UTF-8").
+        // Invariant: a symbol or digit typed and deleted at once changes nothing. '<' = Backspace.
+        auto play = [](const std::wstring& script) {
+            Composition state; std::wstring shown;
+            for (wchar_t key : script) {
+                state.engine.shift = key >= L'A' && key <= L'Z';
+                shown = key == L'<' ? state.backspace() : state.key(key);
+            }
+            state.engine.shift = false;
+            return shown + L'|' + state.boundary(L' ');
+        };
+        require(play(L"aac<@<oo") == play(L"aac<oo") && play(L"aa1<") == play(L"aa"), "symbol after Backspace resumes typing");
+        for (const auto* word : {L"aac", L"dduowcj", L"tieengs", L"TOOIS", L"VIEETJ", L"nguoif"}) {
+            const std::wstring text(word);
+            for (size_t cut = 1; cut <= text.size(); ++cut) {
+                const auto base = text.substr(0, cut) + L"<" + text.substr(cut);
+                const auto expected = play(base);
+                for (size_t at = 1; at <= base.size(); ++at)
+                    for (wchar_t symbol : std::wstring(L"@/\\_=<>`1")) {
+                        if (symbol == L'<') continue;
+                        require(play(base.substr(0, at) + symbol + L"<" + base.substr(at)) == expected,
+                                "typing and deleting a symbol changes nothing");
+                    }
+            }
+        }
         PersonalData polluted;
         polluted.replacements = {{L"c\u00f4", L"c\u00f3"}, {L"tool", L"t\u00f4i"}, {L"nam", L"n\u0103m"}, {L"m\u1eddi", L"m\u1edbi"},
                                  {L"t\u00f4ii", L"t\u00f4i"}, {L"mowius", L"m\u1edbi"}};
