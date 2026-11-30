@@ -15,7 +15,11 @@ giữ input; hook không chết. `reinstalls_skipped=0` suốt thời gian đó,
 - Đánh đổi: nếu hook chết thật lúc đang ở app không sửa chữ, nó được cài lại khi quay về app sửa chữ được
   (≤ 1 nhịp watchdog 5 s).
 - Kiểm thử `build-next-a6\VietGPT.exe` BDC2D4FB: self-test 5.294, personal 64, log 8 + 18, unittest 67.
-  Kết quả harness và triển khai: xem dòng dưới.
+  Harness phím thật trên đúng exe đó (15:08): 32 ca, học 17, restart 2 đều đạt, log không chứa chữ đã gõ.
+  Đã triển khai 15:10: `build\VietGPT.exe` BDC2D4FB, host PID 59732, `running ... hook-ready`.
+  Bản trước (1FD1B319) lưu ở `build-next-a6\VietGPT.before-fea28e2.exe`.
+- **Chưa xác minh khi dùng thật:** chờ một phiên dùng VMware; đạt nếu `reinstalls_skipped_pass_through` tăng
+  và không còn dòng `hook.reinstall` nào khi VMware ở foreground.
 
 ## Xác nhận harness phím thật trên bản đang chạy — 30/11/2026 14:58 (phiên 62, theo yêu cầu người dùng)
 
