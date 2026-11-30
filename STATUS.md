@@ -50,7 +50,10 @@ Kiểm thử trên `build-next-89\VietGPT.exe` SHA256 `8e79f1d753b1be42b60b99ff6
 
 Harness phím thật trên cùng binary: `scripts/test_integration.py` 32 ca, học 17 + restart 2, log không chứa chữ đã gõ; `test_personal_focus.py` 6 ca. Đã chép vào `build\VietGPT.exe`; bản trước đó lưu ở `build-next-89\VietGPT.before-89.exe`. Host PID 37176 được mở lại qua lối tắt Startup, quyền thường, `running enabled telex autocorrect hook-ready learning-on` (30/11/2026).
 
+**Triển khai chung (30/11/2026 14:38, người dùng giao phiên 89):** build từ HEAD `f2e087e` (bảo mật 89 + watchdog a6 + refactor/Backspace của 62), `build\VietGPT.exe` SHA256 `96b22f8977795f65479ca1a3dff77fddf49d9db1dcde1a1c6c5d72893fa032cf`. Kiểm thử: native 5.294, vendor 19, Python 67, TSF 8, personal 64, log 8 + 18; `test_integration.py` 32 ca + học 17 + restart 2; `test_personal_focus.py` 6 ca. Lần harness đầu fail ở stage 1 với fixture output rỗng (không có chữ nào tới cửa sổ thử, giống lỗi mất foreground đã gặp trước đây); lần chạy lại ngay sau đó đạt, không sửa gì ở giữa. Bản cũ nằm ở `build-next-89\VietGPT.before-f2e087e.exe`. Host PID 46348 được mở qua lối tắt Startup, quyền thường, `running enabled telex autocorrect hook-ready learning-on`, `windows.ini` có `log_detail=1` (do phiên b1 đặt).
+
 **Chưa xác minh:** ca VS Code terminal và dấu nhắc `sudo`, chạy host elevated thật qua launcher XArena, cài TSF thật.
+
 ## Watchdog và polling UIA — 30/11/2026 (phiên a6, quyết định D-01 đã duyệt)
 
 Bằng chứng (log thật PID 46512, chạy từ 26/11): `hook_reinstalls` tăng từ 9 lên 173 trong sáng 30/11,
@@ -102,7 +105,8 @@ Công cụ đối chiếu và corpus: `.cache/refactor-parity-2026-11-30/`.
   **Chưa chạy:** `test_personal_focus.py`, `test_integration.py` (cần thoát host, giữ foreground).
   Chưa thay `build\VietGPT.exe` đang chạy. Chưa gõ thử trong ứng dụng thật.
 - **D-03 (người dùng chọn A):** chờ phiên a6 và 89 commit xong, rồi triển khai một lần: build, `Kiem tra.cmd`,
-  `test_integration.py`, thay `build\VietGPT.exe`, cập nhật hash. Trạng thái: Approved, chưa Implemented.
+  `test_integration.py`, thay `build\VietGPT.exe`, cập nhật hash. Trạng thái: **Implemented** bởi phiên 89
+  từ `f2e087e` (gồm `cff8ba4`); xem đoạn "Triển khai chung" trong mục "Rà soát bảo mật".
 - Chưa làm (đề xuất): tách `windows_host.cpp` thành module (phiên ea đang thử ở bản sao riêng);
   RAII cho COM; đưa công cụ đối chiếu C++/Python vào `Kiem tra.cmd`; chuỗi balloon của `failInput()`
   báo sai nguyên nhân khi lỗi là ngoại lệ engine.
@@ -133,6 +137,11 @@ Người dùng duyệt cả hai việc.
 - **Quyết định D-04** (người dùng duyệt 30/11): phiên 89 đưa bản sửa D-02 vào bộ gõ đang dùng. Khi a6 và 89
   xong, build một bản từ cây làm việc, không build từ riêng `cff8ba4` vì sẽ mất các sửa chưa commit của 89.
   Chạy `Kiem tra.cmd`, `test_integration.py`, `test_personal_focus.py`, thay `build\VietGPT.exe`, giữ bản cũ.
+  **Đã triển khai** (phiên 89, 14:38): bản build từ commit `f2e087e` (gồm `cff8ba4`), `build\VietGPT.exe` SHA256
+  `96B22F89…`, host PID 46348 qua lối tắt Startup. Tôi kiểm tra lại: chạy từ ổ D, `hook-ready`,
+  `personal.loaded protect=42 replace=11 review=142 dismiss=3`, log không có ERROR. Test theo phiên 89 đều
+  đạt; harness phím thật lần đầu fail ở stage 1 vì mất foreground, chạy lại thì đạt. Bản cũ:
+  `build-next-89\VietGPT.before-f2e087e.exe`.
   Số quyết định đang trùng giữa các phiên: D-01 của a6 là watchdog, D-01 của 89 là quyền NTFS; 89 cũng có
   D-02 riêng. Khi nhắc tới quyết định, ghi kèm tên phiên.
 - **Watchdog** (phiên a6 đang xử lý, mục trên cùng): host mới PID 52988 cài lại hook 3 lần trong
