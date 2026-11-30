@@ -1,5 +1,13 @@
 # Tiến độ — Bàn phím VietGPT
 
+## Xác nhận harness phím thật trên bản đang chạy — 30/11/2026 14:58 (phiên 62, theo yêu cầu người dùng)
+
+`build\VietGPT.exe` SHA256 `1fd1b3197a623cbb4253620b0e5e9b1499ee2a3dee754875bde1e77ea3ce10d1`
+(build từ `16dd5a9`; HEAD lúc chạy `16fa31e` chỉ đổi CI). Thoát host PID 43932, Caps Lock tắt, không có
+bộ gõ khác; `scripts/test_integration.py` đạt: **32 ca**, học **17**, restart **2**, log không chứa chữ đã gõ,
+mất 25 giây. Mở lại host quyền thường: PID 32412, `running enabled telex autocorrect hook-ready learning-on`,
+`log_detail=1` còn hiệu lực. Chưa chạy `test_personal_focus.py`; chưa gõ thử trong ứng dụng thật.
+
 ## D-03 — đo nguyên nhân hook bị cài lại — 30/11/2026 (phiên a6, người dùng đã duyệt)
 
 Bối cảnh: `hook_reinstalls` tăng nhanh cả khi foreground chạy quyền thường (phiên f4 thấy 3 lần/3 phút
