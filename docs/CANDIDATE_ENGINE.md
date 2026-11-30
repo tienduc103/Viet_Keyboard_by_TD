@@ -231,5 +231,8 @@ master `16fa31e`, sau khi host đã tách thành `native/host/*.hpp` (người t
   log 8 + 18 lệnh ghi; `test_candidates.py` 0 khác biệt (bảng thật đủ, âm tiết theo mẫu 1/8).
 - `--benchmark-boundary`, 3 lượt: đồng bộ p95 4,0–6,2 µs, p99 6,2–8,0 µs; trì hoãn p95 2,7–3,0 µs,
   p99 3,3–4,0 µs.
-- **Chưa chạy:** `test_integration.py`, `test_personal_focus.py` (cần thoát host và foreground);
-  chưa gõ thử trong ứng dụng thật; CMake/MSVC chưa build.
+- Phím thật (người dùng duyệt D-04, 15:06–15:07, exe của nhánh SHA256 `2917e22ed2c5ff46…`):
+  `test_integration.py` **32 ca** + học **17** + restart **2**, có đi qua nhánh review trì hoãn vì
+  harness chạy `runHost`; `test_personal_focus.py` **6** check. Host của người dùng thoát khoảng 30 giây
+  rồi mở lại bằng `build\VietGPT.exe` cũ ở repo chính, `running enabled telex autocorrect hook-ready learning-on`.
+- **Chưa xác minh:** gõ thử trong ứng dụng thật (Zalo, Chrome, Word); CMake/MSVC chưa build.
