@@ -1,8 +1,15 @@
 # Tiến độ — Bàn phím VietGPT
 
-## Bộ tìm ứng viên native — 30/11/2026 (phiên db, nhánh `feature/candidate-index`, D-02/D-03 của người dùng)
+## Bộ tìm ứng viên native — 30/11/2026 (phiên db, nhánh `feature/candidate-index`, D-02 đến D-05 của người dùng)
 
-Chưa merge, chưa triển khai. `inferNovel`/`reviewSuggestion` tra chỉ mục symmetric-delete
+**Đã merge và triển khai 15:12 (người dùng duyệt D-05 "merge và thay exe").** `build\VietGPT.exe` SHA256
+`a5d25fe00f83b62c86f0c63fffa049d1b2902f3ff0c6d675aee5004c6e206c8d`, build từ worktree sạch tại `538672b`
+(gồm a6/D-06 `fea28e2`); bản trước `bdc2d4fb…` lưu ở `build-next-db\VietGPT.before-candidate.exe`. Trên chính
+exe này: `test_integration.py` 32 ca + học 17 + restart 2, focus 6, native 5.688. Host PID 66460, quyền thường,
+`running enabled telex autocorrect hook-ready learning-on`; `windows.ini` không đổi (`log_detail=1`).
+Khôi phục: `build\VietGPT.exe --quit`, chép bản `before-candidate` đè lên, mở lại.
+
+Chi tiết thay đổi: `inferNovel`/`reviewSuggestion` tra chỉ mục symmetric-delete
 (`native/candidate_index.hpp`) thay cho duyệt tuyến tính; thêm `Corrector::suggestions(word, k)`.
 Hook chỉ đánh dấu token cần review; gợi ý được tính sau callback (`ReviewCompute`). Chi tiết, review
 và số đo: `docs/CANDIDATE_ENGINE.md`. Hành vi giống hệt master `16fa31e` trên 64.118 truy vấn.
