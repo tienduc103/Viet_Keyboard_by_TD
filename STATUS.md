@@ -1,4 +1,32 @@
-# Tiến độ — Bàn phím VietGPT
+# Tiến độ — Viet Keyboard by TD
+
+> Trước 11/12/2026 dự án tên "Bàn phím VietGPT". Các mục bên dưới mục đầu tiên là nhật ký nên giữ
+> nguyên tên cũ (`VietGPT.exe`, `vietgpt/`, `VIETGPT_*`, `%LOCALAPPDATA%\VietGPT`).
+
+## Đổi tên thành Viet Keyboard by TD và chuyển repo — 11/12/2026 (phiên 62, D-08 đã duyệt)
+
+RULESET: VADS 1.1 @ vads-v1.1 (7d6d2cb23d3b); preflight exit 1 (dự án chưa đăng ký VADS).
+
+- **Vị trí:** repo chuyển từ `D:\Documents\Codex\2026-10-06\referenced-chatgpt-conversation-this-is-an\outputs\Bàn phím VietGPT`
+  sang `D:\Projects\Viet_Keyboard_by_TD`, giữ nguyên lịch sử Git. Thư mục `work\` bên cạnh chuyển vào `.work\` (Git
+  bỏ qua): Zig 0.13.0, `fcitx5-unikey`, `zig.zip`, file trung gian, `releases\Ban phim VietGPT-MVP.zip` và
+  `AGENTS-workspace-cu.md`. Cache build cũ (978 MB) không chép; `scripts/toolchain.py` tìm Zig ở `.work\`.
+- **Tên (`769dac7`):** hiển thị là "Viet Keyboard by TD"; `VietKeyboard.exe`, `VietKeyboard.TSF.dll`,
+  `viet_keyboard_engine.dll`, `viet_keyboard_candidates.exe`, package `viet_keyboard`, namespace `viet_keyboard`,
+  biến `VIETKB_*`, `%LOCALAPPDATA%\VietKeyboard`, log `viet_keyboard.log`, mutex/class `VietKeyboard.Windows.*`,
+  lối tắt `Viet Keyboard by TD.lnk`, `Mo Viet Keyboard.cmd`. CLSID/profile GUID của TSF giữ nguyên.
+- **Tương thích dữ liệu cũ:** đọc header `VietGPT-Personal\t1` và magic `VietGPT-Personal-DPAPI\t1`, lưu lại bằng
+  tên mới. Entropy DPAPI giữ đúng chuỗi cũ (đổi thì không giải mã được). `windows.ini` còn mục `[VietGPT]` vẫn được
+  đọc. Lần chạy đầu không có `VIETKB_STATE_DIR` thì nhập từ `%LOCALAPPDATA%\VietGPT`. Test mới: Python 1, native 3.
+- **Kiểm thử trên `build\VietKeyboard.exe` SHA256 `5a7057fcec2659330cf26d67ad18569b98ca5fbe81571330b13f8e0d7c68f814`:**
+  vendor 19, Python 71, native 5.691, TSF 8, personal 67, log 8 + 18, `test_candidates.py` 0 lệch,
+  `test_personal_focus.py` 6. **`test_integration.py` chưa đạt do môi trường:** 2 lần trượt ở bước 4 rồi 3 với exe mới;
+  exe cũ `bcd312a1` chạy cùng lúc cũng trượt ở bước 5 (VMware mở, máy đang được dùng). Cần chạy lại khi máy rảnh.
+- **Triển khai 11:04:** host cũ (đang chạy quyền admin) được `--quit`; `Ban phim VietGPT.lnk` trong Startup được thay
+  bằng `Viet Keyboard by TD.lnk` trỏ tới exe mới. Host PID 72288 quyền thường,
+  `running enabled telex autocorrect hook-ready learning-on`. Đã nhập: protect 42, replace 11, dismiss 3 đúng bằng
+  file cũ; review 94/144 vì `auditPersonal` bỏ 50 gợi ý tự động engine hiện tại không còn đưa ra (log
+  `personal.imported dropped_reviews=50`). `%LOCALAPPDATA%\VietGPT` giữ nguyên làm bản sao lưu.
 
 ## Mã hoá personal.tsv bằng DPAPI — 30/11/2026 17:54 (phiên 13, trước là 89; D-06 đã duyệt)
 

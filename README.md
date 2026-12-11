@@ -252,6 +252,8 @@ local. Có thể dùng các lệnh:
 .\scripts\python.cmd scripts/package.py
 ```
 
+Trên máy phát triển, Zig nằm ở `.work\toolchain\zig-windows-x86_64-0.13.0\` trong repo (Git bỏ qua
+`.work\`); cache build ở `.work\zig-build-cache`. Script tự tìm ở đó khi không đặt `ZIG_EXE`.
 Khi chuyển sang máy khác, chuẩn bị Python và Zig 0.13.0, đặt đường dẫn compiler
 qua `$env:ZIG_EXE = 'C:\duong-dan\zig.exe'` cho cả hai script. `build_windows.py`
 tự sinh lại `native/generated_data.hpp` từ JSON; không chỉnh bảng sinh bằng tay.

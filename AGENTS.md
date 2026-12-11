@@ -111,6 +111,9 @@ Cặp review bị người dùng loại được lưu bền theo `source → sug
 
 ## Build và xác minh
 
+- Repo nằm ở `D:\Projects\Viet_Keyboard_by_TD` (trước 11/12/2026 tên là "Bàn phím VietGPT", ở
+  `D:\Documents\Codex\...\outputs`). Zig, cache build và file trung gian nằm trong `.work\` (Git bỏ qua).
+  Các mục cũ trong `STATUS.md` giữ tên cũ (VietGPT.exe, `%LOCALAPPDATA%\VietGPT`...) vì là nhật ký.
 - Build đã xác minh bằng Zig 0.13.0, Windows x64. CMake/MSVC và CI mới là
   scaffold, chưa có kết quả chạy; chỉ nâng trạng thái sau khi kiểm tra thật.
 - Trước khi ghi đè exe đang chạy, dùng `VietKeyboard.exe --quit`; kiểm tra nó đã
