@@ -18,19 +18,19 @@ def check_rotation():
     directory = ROOT / ".cache" / "activity-log-tests" / uuid.uuid4().hex
     directory.mkdir(parents=True)
     assert directory.resolve().is_relative_to((ROOT / ".cache").resolve())
-    exe = Path(os.environ.get("VIETGPT_HOST", ROOT / "build/VietGPT.exe"))
+    exe = Path(os.environ.get("VIETKB_HOST", ROOT / "build/VietKeyboard.exe"))
     try:
         result = subprocess.run([str(exe), "--log-self-test", str(directory)], capture_output=True, check=False, timeout=60)
         assert result.returncode == 0 and b"log-fixture-written" in result.stdout, result
         names = sorted(path.name for path in directory.iterdir())
-        assert names == ["vietgpt.1.log", "vietgpt.2.log", "vietgpt.log"], names
+        assert names == ["viet_keyboard.1.log", "viet_keyboard.2.log", "viet_keyboard.log"], names
         total = 0
         for path in directory.iterdir():
             size = path.stat().st_size
             total += size
             assert 0 < size <= 512 * 1024, (path.name, size)
         assert total <= 3 * 512 * 1024, total
-        lines = (directory / "vietgpt.log").read_text(encoding="utf-8").splitlines()
+        lines = (directory / "viet_keyboard.log").read_text(encoding="utf-8").splitlines()
         sanitized = [line for line in lines if "sanitize-fixture" in line]
         assert len(sanitized) == 1 and sanitized[0].endswith("sanitize-fixture one  two three"), sanitized
         for line in lines:

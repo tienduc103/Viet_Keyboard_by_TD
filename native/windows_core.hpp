@@ -22,7 +22,7 @@
 #include <tuple>
 #include <vector>
 
-namespace vietgpt {
+namespace viet_keyboard {
 inline std::wstring utf8(const char* data, int length) {
     int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, data, length, nullptr, 0);
     if (length && !size) throw std::runtime_error("Invalid UTF-8 from engine");
@@ -45,7 +45,7 @@ inline bool uppercaseCode(const std::wstring& raw) {
     return false;
 }
 // Vietnamese syllable structure: onset + rhyme + tone, no word list. Same rules as
-// vietgpt/syllable.py over data/phonotactics.json. A well-formed syllable may be a
+// viet_keyboard/syllable.py over data/phonotactics.json. A well-formed syllable may be a
 // different word from its neighbour (cô/có, cửa/của), so inference must not touch it.
 struct SyllableRules {
     enum Tone { Level = 0, Acute = 2, Dot = 5 };

@@ -22,7 +22,7 @@ def main() -> None:
     build.mkdir(exist_ok=True)
     env = build_env()
     suffix = ".dll" if sys.platform == "win32" else ".so"
-    output = build / ("vietgpt_engine" + suffix)
+    output = build / ("viet_keyboard_engine" + suffix)
     sources = [ROOT / "native" / "bridge.cpp"] + UNIKEY_SOURCES
     cmd = [str(Path(args.zig).resolve()), "c++", "-std=c++17", "-shared", "-DUNIKEYHOOK",
            "-UWIN32", "-I" + str(UNIKEY),

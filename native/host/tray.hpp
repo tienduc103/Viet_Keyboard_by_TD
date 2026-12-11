@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Notification-area icon and tooltip.
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #include "state.hpp"
@@ -27,7 +27,7 @@ HICON makeIcon(wchar_t letter, COLORREF background) {
 }
 void updateTray() {
     tray.hIcon = enabled ? vietnameseIcon : englishIcon;
-    swprintf_s(tray.szTip, L"VietGPT | %s | %s | Ctrl+Shift+Space",
+    swprintf_s(tray.szTip, L"Viet Keyboard by TD | %s | %s | Ctrl+Shift+Space",
                enabled ? (method ? L"VNI" : L"Telex") : L"English", composition.automatic ? L"Sửa lỗi bật" : L"Sửa lỗi tắt");
     Shell_NotifyIconW(NIM_MODIFY, &tray);
 }

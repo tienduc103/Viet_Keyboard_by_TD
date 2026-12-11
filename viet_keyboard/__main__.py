@@ -10,7 +10,7 @@ from .personal import PersonalStore
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Bàn phím VietGPT — local MVP")
+    parser = argparse.ArgumentParser(description="Viet Keyboard by TD — local MVP")
     sub = parser.add_subparsers(dest="command", required=True)
     compose = sub.add_parser("compose", help="Convert raw Telex/VNI keystrokes")
     compose.add_argument("text")

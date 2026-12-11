@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Owned test editor (playground) used by users and by the harness.
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #include "state.hpp"
@@ -26,7 +26,7 @@ LRESULT CALLBACK testProcedure(HWND window, UINT message, WPARAM wparam, LPARAM 
     return DefWindowProcW(window, message, wparam, lparam);
 }
 void openPlayground() {
-    if (!testWindow) testWindow = CreateWindowExW(0, TestClass, L"VietGPT — Thử gõ Windows", WS_OVERLAPPEDWINDOW,
+    if (!testWindow) testWindow = CreateWindowExW(0, TestClass, L"Viet Keyboard by TD — Thử gõ Windows", WS_OVERLAPPEDWINDOW,
                                                    CW_USEDEFAULT, CW_USEDEFAULT, 800, 510, nullptr, nullptr, instance, nullptr);
     ShowWindow(testWindow, SW_SHOW);
     // The first ShowWindow may obey a launcher's SW_HIDE startup setting.

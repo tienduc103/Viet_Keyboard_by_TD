@@ -2,8 +2,8 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import unittest
-from vietgpt.engine import Engine
-from vietgpt.session import TypingSession
+from viet_keyboard.engine import Engine
+from viet_keyboard.session import TypingSession
 
 
 class EngineTests(unittest.TestCase):

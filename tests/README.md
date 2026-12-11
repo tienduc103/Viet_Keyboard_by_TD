@@ -6,10 +6,10 @@ Copyright 2021 CSSlayer <wengxt@gmail.com>, GPL-2.0-or-later.
 Các cặp comment-out không được lấy. Dữ liệu không đổi kỳ vọng upstream.
 
 Upstream chạy bảng này với `SpellCheck=False`, `AutoNonVnRestore=False`; harness
-VietGPT dùng đúng cấu hình đó. Các test integration khác dùng cấu hình MVP mặc
+Viet Keyboard by TD dùng đúng cấu hình đó. Các test integration khác dùng cấu hình MVP mặc
 định (`True/True`). Không loại các ca khó để làm test pass.
 
-Các test khác được viết cho VietGPT, GPL-2.0-or-later. Các ca bảo vệ là mẫu
+Các test khác được viết cho Viet Keyboard by TD, GPL-2.0-or-later. Các ca bảo vệ là mẫu
 regression và chưa phải corpus đại diện cho việc dùng hàng ngày.
 
 `context_cases.json` là tập câu do dự án soạn, GPL-2.0-or-later. 15 ca phím
@@ -27,7 +27,7 @@ hay vào hàng chờ, lỗi gõ thật vẫn được sửa.
 `scripts/test_activity_log.py` kiểm tra xoay vòng nhật ký và rà mọi lệnh `activityLog.write`
 để chúng không nhận biến chứa chữ đã gõ. `scripts/test_integration.py` chạy harness phím
 thật với thư mục state riêng, chỉ báo đạt khi thấy dòng kết quả, rồi kiểm tra log không
-chứa chữ đã gõ; cần thoát VietGPT, tắt Caps Lock và không chạm phím khoảng một phút.
+chứa chữ đã gõ; cần thoát Viet Keyboard by TD, tắt Caps Lock và không chạm phím khoảng một phút.
 
 `test_personal.py` dùng fixture riêng dưới `.cache`: Unicode codec, tự lưu cặp,
 không học rule chỉ đúng nhờ ngữ cảnh, restart/process mới, toggle mới nhất,

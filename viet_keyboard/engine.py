@@ -15,7 +15,7 @@ class Engine:
         if method not in ("telex", "vni"):
             raise ValueError("Input method must be telex or vni")
         suffix = ".dll" if sys.platform == "win32" else ".so"
-        path = Path(library or os.environ.get("VIETGPT_ENGINE", ROOT / "build" / ("vietgpt_engine" + suffix)))
+        path = Path(library or os.environ.get("VIETKB_ENGINE", ROOT / "build" / ("viet_keyboard_engine" + suffix)))
         if not path.is_file():
             raise FileNotFoundError("Build the UniKey engine first: python scripts/build.py")
         self._lib = ctypes.CDLL(str(path.resolve()))

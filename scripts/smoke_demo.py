@@ -5,10 +5,10 @@ from pathlib import Path
 import tkinter as tk
 
 ROOT = Path(__file__).resolve().parents[1]
-os.environ["VIETGPT_PERSONAL_FILE"] = str(ROOT / ".cache" / "demo-personal-smoke" / "personal.tsv")
+os.environ["VIETKB_PERSONAL_FILE"] = str(ROOT / ".cache" / "demo-personal-smoke" / "personal.tsv")
 sys.path.insert(0, str(ROOT))
-from vietgpt import demo
-from vietgpt.personal import PersonalStore
+from viet_keyboard import demo
+from viet_keyboard.personal import PersonalStore
 
 TkClass = tk.Tk
 

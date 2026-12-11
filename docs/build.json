@@ -23,7 +23,7 @@
   "activity_log_rotation_checks": 8,
   "activity_log_calls_checked": 18,
   "personal_backend": "hook and Python; TSF preview does not load personal store",
-  "personal_store_default": "%LOCALAPPDATA%\\VietGPT\\personal.tsv",
+  "personal_store_default": "%LOCALAPPDATA%\\VietKeyboard\\personal.tsv",
   "dictionary_words": 133,
   "rules": 25,
   "context_typo_sources": 8,

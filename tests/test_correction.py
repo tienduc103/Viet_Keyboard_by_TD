@@ -1,7 +1,7 @@
 import unittest
 import unicodedata
-from vietgpt.correction import Corrector, edit_distance
-from vietgpt.telex_inference import canonical_telex
+from viet_keyboard.correction import Corrector, edit_distance
+from viet_keyboard.telex_inference import canonical_telex
 
 
 class CorrectionTests(unittest.TestCase):

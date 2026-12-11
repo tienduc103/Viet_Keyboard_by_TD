@@ -1,4 +1,4 @@
-# native/host — Windows hook host (VietGPT.exe)
+# native/host — Windows hook host (VietKeyboard.exe)
 
 `native/windows_host.cpp` was one 2,449-line file. It is now a composition root of
 19 lines plus the modules below. Behavior is unchanged; see "Verification".

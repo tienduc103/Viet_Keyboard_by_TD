@@ -2,8 +2,8 @@
 setlocal EnableExtensions EnableDelayedExpansion
 pushd "%~dp0"
 
-if not exist "build\VietGPT.exe" (
-  echo Khong tim thay build\VietGPT.exe.
+if not exist "build\VietKeyboard.exe" (
+  echo Khong tim thay build\VietKeyboard.exe.
   popd
   exit /b 1
 )
@@ -24,18 +24,18 @@ if errorlevel 1 (
   exit /b !VG_RESULT!
 )
 
-"build\VietGPT.exe" --quit >nul 2>&1
-powershell.exe -NoProfile -Command "$deadline = (Get-Date).AddSeconds(10); while ((Get-Process VietGPT -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }; if (Get-Process VietGPT -ErrorAction SilentlyContinue) { exit 1 }"
+"build\VietKeyboard.exe" --quit >nul 2>&1
+powershell.exe -NoProfile -Command "$deadline = (Get-Date).AddSeconds(10); while ((Get-Process VietKeyboard -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }; if (Get-Process VietKeyboard -ErrorAction SilentlyContinue) { exit 1 }"
 if errorlevel 1 (
-  echo Khong the dung phien VietGPT dang chay. Hay thoat VietGPT tu khay he thong roi thu lai.
+  echo Khong the dung phien Viet Keyboard by TD dang chay. Hay thoat Viet Keyboard by TD tu khay he thong roi thu lai.
   popd
   exit /b 2
 )
 
-start "" "%~dp0build\VietGPT.exe"
-powershell.exe -NoProfile -Command "$deadline = (Get-Date).AddSeconds(10); while (-not (Get-Process VietGPT -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }; if (-not (Get-Process VietGPT -ErrorAction SilentlyContinue)) { exit 1 }"
+start "" "%~dp0build\VietKeyboard.exe"
+powershell.exe -NoProfile -Command "$deadline = (Get-Date).AddSeconds(10); while (-not (Get-Process VietKeyboard -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }; if (-not (Get-Process VietKeyboard -ErrorAction SilentlyContinue)) { exit 1 }"
 if errorlevel 1 (
-  echo VietGPT khong khoi dong duoc. XArena chua duoc mo.
+  echo Viet Keyboard by TD khong khoi dong duoc. XArena chua duoc mo.
   popd
   exit /b 3
 )

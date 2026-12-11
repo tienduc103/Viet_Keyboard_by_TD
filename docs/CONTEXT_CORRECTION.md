@@ -55,11 +55,11 @@ Chưa cài/bật TSF, chưa có mô hình ngôn ngữ hoặc dự đoán từ k�
 ## Thử và phát triển
 
 ```powershell
-.\scripts\python.cmd -m vietgpt compose "tooi khoogn bieets cacs chuwx..."
-.\scripts\python.cmd -m vietgpt correct-text "tôi khoogn biết các chữ..."
-.\scripts\python.cmd -m vietgpt correct "khoogn" --context "tôi"
-.\scripts\python.cmd -m vietgpt correct-text "tôi khoogn biết" --protect "khoogn"
-.\build\VietGPT.exe --benchmark-context | Out-String
+.\scripts\python.cmd -m viet_keyboard compose "tooi khoogn bieets cacs chuwx..."
+.\scripts\python.cmd -m viet_keyboard correct-text "tôi khoogn biết các chữ..."
+.\scripts\python.cmd -m viet_keyboard correct "khoogn" --context "tôi"
+.\scripts\python.cmd -m viet_keyboard correct-text "tôi khoogn biết" --protect "khoogn"
+.\build\VietKeyboard.exe --benchmark-context | Out-String
 ```
 
 `correct-text` nhận câu Unicode do người dùng cung cấp, giữ khoảng trắng/

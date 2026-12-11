@@ -8,17 +8,21 @@ from pathlib import Path
 import time
 import unicodedata
 
-HEADER = "VietGPT-Personal\t1"
+HEADER = "VietKeyboard-Personal\t1"
+# Files written before the rename to Viet Keyboard by TD; read, then re-saved with HEADER.
+LEGACY_HEADER = "VietGPT-Personal\t1"
 MAX_ENTRIES = 1024
 MAX_BYTES = 131072
 # Review rows are optional hints: they stop growing here so real choices still fit.
 REVIEW_RESERVE_BYTES = 16384
 # Same envelope as native/personal_store.hpp: a magic line, then a DPAPI blob bound to the
 # Windows user. Plain files from older builds are read and re-saved sealed on the next update.
-SEAL_MAGIC = b"VietGPT-Personal-DPAPI\t1\n"
+SEAL_MAGIC = b"VietKeyboard-Personal-DPAPI\t1\n"
+LEGACY_SEAL_MAGIC = b"VietGPT-Personal-DPAPI\t1\n"
 SEAL_OVERHEAD = 4096
+# Do not change: every sealed file, old or new, is encrypted with exactly these bytes.
 _SEAL_ENTROPY = b"VietGPT personal dictionary v1"
-_SEAL_DESCRIPTION = "VietGPT personal dictionary"
+_SEAL_DESCRIPTION = "Viet Keyboard by TD personal dictionary"
 
 
 def _dpapi(data: bytes, protect: bool) -> bytes:
@@ -61,25 +65,35 @@ def seal_personal(plain: bytes) -> bytes:
 
 def unseal_personal(raw: bytes) -> bytes:
     """Plain bytes for either format; legacy plain files pass through unchanged."""
-    return _dpapi(raw[len(SEAL_MAGIC):], False) if raw.startswith(SEAL_MAGIC) else raw
+    for magic in (SEAL_MAGIC, LEGACY_SEAL_MAGIC):
+        if raw.startswith(magic):
+            return _dpapi(raw[len(magic):], False)
+    return raw
 
 
 def default_state_dir() -> Path:
-    override = os.environ.get("VIETGPT_STATE_DIR")
+    override = os.environ.get("VIETKB_STATE_DIR")
     if override:
         return Path(override)
     local = os.environ.get("LOCALAPPDATA")
-    return Path(local) / "VietGPT" if local else Path(__file__).resolve().parents[1] / "state"
+    return Path(local) / "VietKeyboard" if local else Path(__file__).resolve().parents[1] / "state"
 
 
 def default_personal_path() -> Path:
-    override = os.environ.get("VIETGPT_PERSONAL_FILE")
+    override = os.environ.get("VIETKB_PERSONAL_FILE")
     if override:
         return Path(override)
     path = default_state_dir() / "personal.tsv"
-    # The Windows host imports the old repo-local file on first run; read it until then.
-    legacy = Path(__file__).resolve().parents[1] / "state/personal.tsv"
-    return legacy if not path.exists() and legacy.exists() else path
+    # The Windows host imports the pre-rename %LOCALAPPDATA%\VietGPT store (or, before that, the
+    # repo-local file) on first run; read it until then.
+    if path.exists():
+        return path
+    local = None if os.environ.get("VIETKB_STATE_DIR") else os.environ.get("LOCALAPPDATA")
+    for legacy in ([Path(local) / "VietGPT/personal.tsv"] if local else []) + [
+            Path(__file__).resolve().parents[1] / "state/personal.tsv"]:
+        if legacy.exists():
+            return legacy
+    return path
 
 
 def personal_word(word: str, *, target=False) -> str:
@@ -119,7 +133,7 @@ def decode_personal(raw: bytes) -> PersonalData:
     if len(raw) > MAX_BYTES:
         raise ValueError("Từ điển cá nhân vượt giới hạn dung lượng.")
     lines = raw.decode("utf-8", errors="strict").splitlines()
-    if len(lines) < 2 or lines[0] != HEADER or lines[1] not in ("learning\t0", "learning\t1"):
+    if len(lines) < 2 or lines[0] not in (HEADER, LEGACY_HEADER) or lines[1] not in ("learning\t0", "learning\t1"):
         raise ValueError("Từ điển cá nhân sai định dạng/phiên bản; không ghi đè.")
     result = PersonalData(learning=lines[1] == "learning\t1")
     for line in lines[2:]:

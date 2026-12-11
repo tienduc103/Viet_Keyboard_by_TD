@@ -68,7 +68,7 @@ nghĩa/right-context hay popup; TSF tắt ngữ cảnh mới. Xem CONTEXT_CORREC
 
 So sánh rule/dictionary với mô hình nhỏ offline trên cùng tập đánh giá. Chỉ
 thêm khi lợi ích sửa đúng vượt chi phí bộ nhớ/độ trễ và số lần sửa sai.
-Không yêu cầu cloud hoặc API key để gõ. Tên VietGPT không hàm ý MVP dùng GPT.
+Không yêu cầu cloud hoặc API key để gõ. Tên Viet Keyboard by TD không hàm ý MVP dùng GPT.
 
 ## Ưu tiên gần nhất
 

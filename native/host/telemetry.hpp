@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Metadata-only activity log records, counters and the hook watchdog.
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #include "keyboard_hook.hpp"
@@ -94,9 +94,9 @@ void logMode() {
 void openActivityLog() {
     // ShellExecute from an elevated host would run the HKCU file handler as administrator.
     if (elevatedHost) {
-        MessageBoxW(hostWindow, L"VietGPT đang chạy với quyền quản trị nên không ghi nhật ký.\n"
-                                L"Chạy VietGPT bằng quyền thường để có nhật ký hoạt động.",
-                    L"Bàn phím VietGPT", MB_ICONINFORMATION);
+        MessageBoxW(hostWindow, L"Viet Keyboard by TD đang chạy với quyền quản trị nên không ghi nhật ký.\n"
+                                L"Chạy Viet Keyboard by TD bằng quyền thường để có nhật ký hoạt động.",
+                    L"Viet Keyboard by TD", MB_ICONINFORMATION);
         return;
     }
     const auto& file = activityLog.path();

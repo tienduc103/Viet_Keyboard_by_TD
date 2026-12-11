@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // --self-test, --benchmark-context and --benchmark-boundary: native regression checks without a desktop.
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #include "personal_window.hpp"
@@ -399,12 +399,21 @@ void checkCoreTyping(CheckCounter& require) {
         manyReviews.reviews[source] = {L"t\u00f4i", L""};
     }
     require(decodePersonal(encodePersonal(manyReviews)).reviews.size() == 300, "review queue has no row count limit");
-    for (auto raw : {"", "VietGPT-Personal\t2\nlearning\t1\n", "VietGPT-Personal\t1\nlearning\t2\n",
-                     "VietGPT-Personal\t1\nlearning\t1\nprotect\tfoo@bar\n",
-                     "VietGPT-Personal\t1\nlearning\t1\nprotect\tfoo\nprotect\tfoo\n",
-                     "VietGPT-Personal\t1\nlearning\t1\nreplace\tfoo\tfoo\n"}) {
+    for (auto raw : {"", "VietKeyboard-Personal\t2\nlearning\t1\n", "VietKeyboard-Personal\t1\nlearning\t2\n",
+                     "VietKeyboard-Personal\t1\nlearning\t1\nprotect\tfoo@bar\n",
+                     "VietKeyboard-Personal\t1\nlearning\t1\nprotect\tfoo\nprotect\tfoo\n",
+                     "VietKeyboard-Personal\t1\nlearning\t1\nreplace\tfoo\tfoo\n"}) {
         bool rejected = false; try { decodePersonal(raw); } catch (...) { rejected = true; }
         require(rejected, "invalid personal data rejected");
+    }
+    {   // Stores written before the rename to Viet Keyboard by TD.
+        auto legacyPlain = encodePersonal(preferences);
+        legacyPlain.replace(0, std::strlen("VietKeyboard-Personal"), "VietGPT-Personal");
+        require(decodePersonal(legacyPlain) == preferences, "pre-rename personal header accepted");
+        auto sealed = sealPersonal(legacyPlain);
+        require(sealed.compare(0, PersonalSealMagicSize, PersonalSealMagic) == 0, "seal writes current magic");
+        auto legacySealed = std::string(PersonalLegacySealMagic) + sealed.substr(PersonalSealMagicSize);
+        require(personalSealed(legacySealed) && unsealPersonal(legacySealed) == legacyPlain, "pre-rename seal magic accepted");
     }
     Corrector custom; custom.personalRules[L"bizt"] = L"bi\u1ebft";
     require(custom.correct(L"bizt") == L"bi\u1ebft", "explicit personal correction");

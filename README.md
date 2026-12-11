@@ -1,4 +1,4 @@
-# Bàn phím VietGPT
+# Viet Keyboard by TD
 
 Bộ gõ tiếng Việt cho Windows hướng đến trải nghiệm sửa lỗi thuận tiện như Gboard.
 MVP 0.2 chạy local, không AI: **bộ gõ Windows native dùng engine UniKey thật,
@@ -12,9 +12,9 @@ nhất; kiểm tra lại trạng thái chạy trong phiên mới.
 
 ## Dùng bộ gõ Windows
 
-Nhấp đúp **`Bat bo go Windows.cmd`**. Bản Windows x64 `build/VietGPT.exe` đã
+Nhấp đúp **`Bat bo go Windows.cmd`**. Bản Windows x64 `build/VietKeyboard.exe` đã
 được build, chạy độc lập không cần Python. **`Cai bo go Windows.cmd`** tạo
-lối tắt **Ban phim VietGPT** trong Start Menu, trỏ tới thư mục dự án này.
+lối tắt **Viet Keyboard by TD** trong Start Menu, trỏ tới thư mục dự án này.
 
 Thoát bộ gõ khác và giữ layout Windows **English US** trước khi dùng.
 **Ctrl+Shift+Space** bật/tắt tiếng Việt; **Ctrl+Shift+F12** thoát bộ gõ.
@@ -32,27 +32,27 @@ Caps Lock vẫn dùng được với Telex/VNI: `TOOI` → `TÔI` và `DDUOWCJ` 
 | Tệp chạy | Tác dụng |
 |---|---|
 | `Bat bo go Windows.cmd` | Bật bộ gõ nền |
-| `Bat bo go XArena (Admin).cmd` | Khởi động lại VietGPT quyền quản trị để gõ trong XArena |
-| `Mo VietGPT va XArena.cmd` | Khởi động VietGPT quyền quản trị, sau đó mở XArena |
+| `Bat bo go XArena (Admin).cmd` | Khởi động lại Viet Keyboard by TD quyền quản trị để gõ trong XArena |
+| `Mo Viet Keyboard va XArena.cmd` | Khởi động Viet Keyboard by TD quyền quản trị, sau đó mở XArena |
 | `Thu go Windows.cmd` | Mở ô thử phím Windows |
-| `Tat bo go Windows.cmd` | Thoát VietGPT |
+| `Tat bo go Windows.cmd` | Thoát Viet Keyboard by TD |
 | `Cai bo go Windows.cmd` | Tạo shortcut Start Menu cho người dùng hiện tại |
 | `Go loi tat Windows.cmd` | Thoát/gỡ shortcut thuộc exe này, giữ source và thiết lập |
-| `Mo VietGPT.cmd` | Mở demo Python/Tk để phát triển correction |
+| `Mo Viet Keyboard.cmd` | Mở demo Python/Tk để phát triển correction |
 | `Kiem tra.cmd` | Kiểm tra vendor, Python regression, host và TSF self-test |
-| `Cai bo go TSF thu nghiem.cmd` | Chép TSF preview vào `%ProgramFiles%\VietGPT` rồi đăng ký bằng UAC; không tự bật profile |
+| `Cai bo go TSF thu nghiem.cmd` | Chép TSF preview vào `%ProgramFiles%\VietKeyboard` rồi đăng ký bằng UAC; không tự bật profile |
 | `Go bo go TSF thu nghiem.cmd` | Gỡ đăng ký TSF preview bằng UAC |
 
 Từ PowerShell, chạy các lệnh sau **tại thư mục dự án**:
 
 ```powershell
 & '.\Bat bo go Windows.cmd'
-.\build\VietGPT.exe --status | Out-String
-.\build\VietGPT.exe --telex | Out-String
-.\build\VietGPT.exe --vni | Out-String
-.\build\VietGPT.exe --enable | Out-String
-.\build\VietGPT.exe --disable | Out-String
-.\build\VietGPT.exe --quit | Out-String
+.\build\VietKeyboard.exe --status | Out-String
+.\build\VietKeyboard.exe --telex | Out-String
+.\build\VietKeyboard.exe --vni | Out-String
+.\build\VietKeyboard.exe --enable | Out-String
+.\build\VietKeyboard.exe --disable | Out-String
+.\build\VietKeyboard.exe --quit | Out-String
 ```
 
 Pipe `Out-String` giúp PowerShell chờ lệnh GUI exe hoàn tất và hiển thị output
@@ -63,7 +63,7 @@ Windows, mở lại bằng Start Menu nếu autostart tắt.
 
 ## Nhật ký hoạt động
 
-VietGPT ghi nhật ký tại **`%LOCALAPPDATA%\VietGPT\logs\vietgpt.log`**. Mở nhanh bằng
+Viet Keyboard by TD ghi nhật ký tại **`%LOCALAPPDATA%\VietKeyboard\logs\viet_keyboard.log`**. Mở nhanh bằng
 menu khay **Mở nhật ký hoạt động**. Tối đa 3 file, mỗi file 512 KiB, tự xoay vòng.
 
 | Có ghi | Không bao giờ ghi |
@@ -80,7 +80,7 @@ English US), `mid_word_resets` (đổi focus giữa từ), `hook_max_us` (callba
 Trong `windows.ini` cùng thư mục: `logging=0` tắt nhật ký; `log_detail=1` thêm tên
 process và quyết định cho phép/từ chối để chẩn đoán “không gõ được trong app X”, không
 có tiêu đề hay nội dung. Khởi động lại host sau khi đổi. `.sentry-native` trong thư mục
-repo là của XArena (`Arena.exe`), không phải của VietGPT, và an toàn để xóa.
+repo là của XArena (`Arena.exe`), không phải của Viet Keyboard by TD, và an toàn để xóa.
 
 Ô soạn tin Zalo PC có đường nhận diện riêng: chỉ xử lý `richInput` của
 `Zalo.exe` khi accessibility xác nhận ô được focus, không phải mật khẩu và
@@ -102,28 +102,28 @@ cần người dùng xác nhận thêm, xem STATUS/TEST_REPORT.
 
 ## Demo phát triển autocorrect
 
-Nhấp đúp **`Mo VietGPT.cmd`** trong thư mục dự án. DLL Windows x64 đã được build.
+Nhấp đúp **`Mo Viet Keyboard.cmd`** trong thư mục dự án. DLL Windows x64 đã được build.
 Launcher dùng Python đi kèm Codex nếu có, hoặc Python 3.10+ qua `py`.
 Không cần cài thư viện Python bổ sung; bản Python cần có Tkinter.
 
 Ô phím nhập nhận phím Latin. Khi thử, tắt tiếng Việt của bộ gõ đang chạy bên
-ngoài, gồm UniKey hoặc VietGPT native, để tránh biến đổi phím hai lần.
+ngoài, gồm UniKey hoặc Viet Keyboard by TD native, để tránh biến đổi phím hai lần.
 Chọn `telex`, `vni`, hoặc `english` trong cửa sổ.
 Chế độ English giữ nguyên nội dung. Ô “Thử sửa từ đã có dấu” cho phép thử riêng
 các lỗi Unicode như `ngừoi`, `đươc`, `tôii`.
 
 ```powershell
 # Chạy từ thư mục dự án, với Python 3.10+.
-python -m vietgpt compose "tooi dduowcj gox tieengs Vieetj "
+python -m viet_keyboard compose "tooi dduowcj gox tieengs Vieetj "
 # tôi được gõ tiếng Việt
-python -m vietgpt compose "to6i d9u7o7c5 " --method vni
+python -m viet_keyboard compose "to6i d9u7o7c5 " --method vni
 # tôi được
-python -m vietgpt correct "ngừoi"
-python -m vietgpt correct "đươc"
-python -m vietgpt correct "tôii"
-python -m vietgpt compose "hello FPT HPG VN30 "
-python -m vietgpt compose "as test tôii " --method english
-python -m vietgpt correct "tôii" --protect "tôii"
+python -m viet_keyboard correct "ngừoi"
+python -m viet_keyboard correct "đươc"
+python -m viet_keyboard correct "tôii"
+python -m viet_keyboard compose "hello FPT HPG VN30 "
+python -m viet_keyboard compose "as test tôii " --method english
+python -m viet_keyboard correct "tôii" --protect "tôii"
 ```
 
 CLI `correct` xử lý **một token Unicode**; `compose` xử lý chuỗi phím và ranh
@@ -141,9 +141,9 @@ Không đọc nội dung quanh con trỏ hay clipboard. Đổi focus/con trỏ/m
 shortcut, Backspace và dấu câu ngắt ngữ cảnh. TSF preview tắt ngữ cảnh mới.
 
 ```powershell
-.\scripts\python.cmd -m vietgpt correct-text "tôi khoogn biết các chữ..."
+.\scripts\python.cmd -m viet_keyboard correct-text "tôi khoogn biết các chữ..."
 # tôi không biết các chữ...
-.\scripts\python.cmd -m vietgpt correct "khoogn" --context "tôi"
+.\scripts\python.cmd -m viet_keyboard correct "khoogn" --context "tôi"
 ```
 
 `correct-text` sửa câu Unicode đã có mà không chạy Telex lại. Ô thử Unicode
@@ -155,7 +155,7 @@ Phạm vi, dữ liệu và cách thêm rule tại [CONTEXT_CORRECTION](docs/CONT
 
 Nhấp phải biểu tượng V/E → **Từ điển cá nhân...** để xem/thêm/xóa
 cặp từ sai → từ đúng, ngoại lệ và **bảng từ nghi ngờ**. Bảng có ba cột:
-từ đã gõ, gợi ý local và tối đa 3 từ ngữ cảnh trái do VietGPT vừa gõ.
+từ đã gõ, gợi ý local và tối đa 3 từ ngữ cảnh trái do Viet Keyboard by TD vừa gõ.
 Chọn một hàng để điền sẵn, sửa gợi ý nếu cần rồi bấm **Cho phép học cặp này**;
 cũng có thể giữ nguyên hoặc chuyển cặp sang danh sách **Đã loại khỏi hàng chờ**.
 Cả **Cho phép học cặp này** và **Không tự sửa từ này** sẽ chọn sẵn dòng nghi
@@ -179,9 +179,10 @@ chờ:** `cô`, `cửa`, `mời`, `đừng`, `nam` giữ nguyên, vì chúng kh�
 token sai cấu trúc (`nafyu`, `chwua`) và từ thường gặp bị thiếu dấu (`khong`, `biet`).
 Muốn `vao` luôn thành `vào`, hãy duyệt cặp đó trong bảng; lựa chọn của bạn được giữ.
 
-Dữ liệu nằm ở **`%LOCALAPPDATA%\VietGPT\personal.tsv`**, dùng chung giữa mọi bản
+Dữ liệu nằm ở **`%LOCALAPPDATA%\VietKeyboard\personal.tsv`**, dùng chung giữa mọi bản
 exe, quyền thường/quản trị, host native và demo/CLI. Lần chạy đầu tự nhập từ
-`state/` cũ cạnh exe, chuyển các cặp sửa từ hợp lệ về hàng chờ và không đổi file cũ.
+`%LOCALAPPDATA%\VietGPT` (tên cũ trước khi đổi thành Viet Keyboard by TD) hoặc `state/` cũ cạnh exe,
+chuyển các cặp sửa từ hợp lệ về hàng chờ và không đổi file cũ.
 Ngoài cặp/ngoại lệ, hàng chờ chỉ lưu token nghi ngờ,
 một gợi ý và tối đa 3 token ngữ cảnh trái; không lưu toàn câu, chuỗi phím,
 tên app, thời điểm hay clipboard, không gửi mạng. File cá nhân được
@@ -189,15 +190,15 @@ loại khỏi ZIP phân phối.
 Windows native ghi trên worker riêng, hook chỉ dùng dữ liệu RAM.
 
 ```powershell
-.\build\VietGPT.exe --personal-dictionary | Out-String
-.\build\VietGPT.exe --learn "bizt" "biết" | Out-String
-.\build\VietGPT.exe --protect-word "tôii" | Out-String
-.\build\VietGPT.exe --list-learned | Out-String
-.\build\VietGPT.exe --forget-word "bizt" | Out-String
-.\build\VietGPT.exe --learning-off | Out-String
-.\build\VietGPT.exe --learning-on | Out-String
-.\build\VietGPT.exe --audit-learned | Out-String
-.\build\VietGPT.exe --merge-personal "C:\ban-sao\personal.tsv" | Out-String
+.\build\VietKeyboard.exe --personal-dictionary | Out-String
+.\build\VietKeyboard.exe --learn "bizt" "biết" | Out-String
+.\build\VietKeyboard.exe --protect-word "tôii" | Out-String
+.\build\VietKeyboard.exe --list-learned | Out-String
+.\build\VietKeyboard.exe --forget-word "bizt" | Out-String
+.\build\VietKeyboard.exe --learning-off | Out-String
+.\build\VietKeyboard.exe --learning-on | Out-String
+.\build\VietKeyboard.exe --audit-learned | Out-String
+.\build\VietKeyboard.exe --merge-personal "C:\ban-sao\personal.tsv" | Out-String
 ```
 
 CLI dùng được khi host không chạy. `--audit-learned` liệt kê cặp sửa từ hợp lệ; thêm
@@ -236,14 +237,14 @@ tại [PERSONAL_DICTIONARY](docs/PERSONAL_DICTIONARY.md).
 ## Build và kiểm thử
 
 Không có bước tải mã nguồn trong lúc build: snapshot đã được ghim trong repo.
-Đóng VietGPT trước khi build lại host, và đóng demo đang dùng DLL trước khi
+Đóng Viet Keyboard by TD trước khi build lại host, và đóng demo đang dùng DLL trước khi
 ghi đè DLL. Python 3.10+ chỉ cần cho development/demo; Tkinter cần cho demo.
 
 Trên workspace này, launcher Python và scripts build tự tìm runtime/compiler
 local. Có thể dùng các lệnh:
 
 ```powershell
-.\build\VietGPT.exe --quit | Out-String
+.\build\VietKeyboard.exe --quit | Out-String
 .\scripts\python.cmd scripts/build.py
 .\scripts\python.cmd scripts/build_windows.py
 .\scripts\python.cmd scripts/build_tsf.py
@@ -261,21 +262,21 @@ python scripts/build.py --zig C:\duong-dan\zig.exe
 # Host Windows, dùng cùng Zig qua biến ZIG_EXE nếu không có compiler local:
 python scripts/build_windows.py
 python scripts/build_tsf.py
-.\build\VietGPT.exe --self-test | Out-String
+.\build\VietKeyboard.exe --self-test | Out-String
 python scripts/test_tsf.py
 python scripts/test_personal_native.py
 python scripts/test_personal_focus.py
-# Thoát mọi bộ gõ và VietGPT đang chạy, tắt Caps Lock, không chạm phím trong khoảng 1 phút:
+# Thoát mọi bộ gõ và Viet Keyboard by TD đang chạy, tắt Caps Lock, không chạm phím trong khoảng 1 phút:
 python scripts/test_integration.py
 # Build thử khi host còn chạy và exe bị khóa:
-$env:VG_HOST_OUTPUT = "$PWD\build-next\VietGPT.exe"; python scripts/build_windows.py
-$env:VIETGPT_HOST = "$PWD\build-next\VietGPT.exe"; python scripts/test_personal_native.py
+$env:VG_HOST_OUTPUT = "$PWD\build-next\VietKeyboard.exe"; python scripts/build_windows.py
+$env:VIETKB_HOST = "$PWD\build-next\VietKeyboard.exe"; python scripts/test_personal_native.py
 # Cách 2: CMake 3.20+ và Visual Studio C++ hoặc compiler tương thích.
 cmake -S . -B build-cmake -A x64
 cmake --build build-cmake --config Release
 ctest --test-dir build-cmake -C Release --output-on-failure
 
-# Sau khi có build/vietgpt_engine.dll:
+# Sau khi có build/viet_keyboard_engine.dll:
 python scripts/verify_vendor.py
 python -m unittest discover -s tests -v
 python scripts/benchmark.py
@@ -284,12 +285,12 @@ python scripts/benchmark.py
 `Kiem tra.cmd` chạy snapshot, Python, native/TSF self-test, lưu file chung
 native/Python, harness focus của cửa sổ từ điển cá nhân và nhật ký hoạt động trên máy này.
 Đo lại hiệu năng bằng `python scripts/benchmark.py` khi thay đổi lõi/dữ liệu.
-Nếu DLL ở vị trí khác, đặt `VIETGPT_ENGINE` thành đường dẫn đầy đủ. Build CMake
+Nếu DLL ở vị trí khác, đặt `VIETKB_ENGINE` thành đường dẫn đầy đủ. Build CMake
 đã có trong cấu hình CI; CI chưa được chạy vì chưa có remote GitHub.
 Build thực tế ở máy này dùng Zig, không phải Visual Studio.
 
 Harness Windows phải giữ cửa sổ thử foreground và không có UniKey/bộ gõ khác.
-Sau test, mở lại VietGPT nếu muốn dùng. Benchmark không nằm trong `Kiem tra.cmd`.
+Sau test, mở lại Viet Keyboard by TD nếu muốn dùng. Benchmark không nằm trong `Kiem tra.cmd`.
 Harness học từ dùng file riêng dưới `.cache`; xem PERSONAL_DICTIONARY. Có
 `--wait-start` và `--start-integration` để bắt đầu sau khi giữ đúng foreground.
 
@@ -304,7 +305,7 @@ TextEditPattern cùng ValuePattern xác nhận IsReadOnly=false. Dropdown chỉ
 chọn, combobox readonly/mật khẩu hoặc thiếu bằng chứng vẫn được bỏ qua.
 Fixture có cả input/textarea dạng combobox và các ô bảo vệ để kiểm tra lại.
 
-`scripts/package.py` tạo `../Ban phim VietGPT-MVP.zip`, gồm source, docs, giấy
+`scripts/package.py` tạo `../VietKeyboard-MVP.zip`, gồm source, docs, giấy
 phép, DLL và exe đã build. Git, state, Python/compiler và caches không được
 đóng gói. Khi bàn giao thay đổi, cập nhật STATUS và tạo lại ZIP.
 
@@ -314,8 +315,8 @@ an toàn mới được xử lý; dùng `Thu go Windows.cmd` để phân biệt 
 ứng dụng chưa hỗ trợ. Khi sửa sai, Backspace ngay sau correction để hoàn tác.
 
 XArena 9.4 chạy `Arena.exe` với manifest `requireAdministrator`, nên Windows
-không cho host VietGPT quyền thường nhận phím của nó. Khi cần gõ trong XArena,
-nhấp đúp **`Mo VietGPT va XArena.cmd`** và tự chấp nhận UAC để bật bộ gõ rồi
+không cho host Viet Keyboard by TD quyền thường nhận phím của nó. Khi cần gõ trong XArena,
+nhấp đúp **`Mo Viet Keyboard va XArena.cmd`** và tự chấp nhận UAC để bật bộ gõ rồi
 mở luôn XArena. Nếu XArena đã mở, có thể dùng `Bat bo go XArena (Admin).cmd`
 để chỉ khởi động lại bộ gõ. Hai launcher dừng host hiện tại rồi mở lại đúng
 binary với quyền quản trị; không bật autostart quyền cao. Đã xác minh
@@ -330,7 +331,7 @@ chế độ quản trị khi cần vì hook quyền cao có phạm vi quyền l�
 native/                    C ABI, core C++, host Windows, bảng native sinh từ JSON
 third_party/unikey/        19 tệp upstream nguyên trạng
 third_party/SHA256SUMS.json kiểm tra toàn vẹn snapshot
-vietgpt/                   engine adapter, autocorrect, session, CLI, demo
+viet_keyboard/                   engine adapter, autocorrect, session, CLI, demo
 data/                      từ điển, quy tắc, ngoại lệ tiếng Anh
 tests/                     regression + 1.307 fixture Telex upstream
 scripts/                   build, verify, benchmark, launcher Python
@@ -346,7 +347,7 @@ engine trong x-unikey và GUI Windows cũ 3.62. Dự án sử dụng riêng core
 [Fcitx5-UniKey](https://github.com/fcitx/fcitx5-unikey) tại commit
 `ed9170c35c1a6275d105e03d7f9bc4f674c1469c`, không lấy frontend Fcitx/Qt.
 
-Phần nguồn có GPL-2.0-or-later và LGPL-2.0-or-later theo từng tệp; phần VietGPT
+Phần nguồn có GPL-2.0-or-later và LGPL-2.0-or-later theo từng tệp; phần Viet Keyboard by TD
 mới dùng GPL-2.0-or-later. Giữ thông báo tác giả và cả hai văn bản giấy phép.
 Khi phân phối bản build, kèm mã nguồn tương ứng, script build và giấy phép;
 không đóng nguồn bản phái sinh GPL. Chi tiết kiểm tra có trong

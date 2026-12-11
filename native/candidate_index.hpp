@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace vietgpt {
+namespace viet_keyboard {
 
 struct CandidateEntry {
     std::wstring keys, target, skeleton;

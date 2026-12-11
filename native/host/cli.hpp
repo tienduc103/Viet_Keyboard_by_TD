@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // One-shot commands: each runs, prints to the console and exits without installing hooks.
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #include "launch.hpp"
@@ -38,7 +38,7 @@ int runLogSelfTest(const LaunchContext& launch) {
 int printDiagnostics(const LaunchContext& launch) {
     wchar_t executable[32768]{}; GetModuleFileNameW(nullptr, executable, 32768);
     output("version " + std::string(HostVersion) + "\nexe " + logUtf8(executable) + "\nstate " + logUtf8(stateDirectory) +
-           "\npersonal " + logUtf8(personalPath) + "\nlog " + logUtf8(launch.logDirectory + L"\\vietgpt.log") +
+           "\npersonal " + logUtf8(personalPath) + "\nlog " + logUtf8(launch.logDirectory + L"\\viet_keyboard.log") +
            "\nsettings " + logUtf8(settingsFile) + "\nhost " + hostStatusText() + "\n");
     return 0;
 }
@@ -119,7 +119,7 @@ int runShortcutCommand(const std::wstring& argument) {
     }
     bool ok = shortcut(FOLDERID_Programs, remove);
     if (remove) ok = shortcut(FOLDERID_Startup, true) && ok;
-    output(ok ? (remove ? "Removed VietGPT shortcuts\n" : "Installed VietGPT Start Menu shortcut\n") : "Shortcut operation failed\n");
+    output(ok ? (remove ? "Removed Viet Keyboard by TD shortcuts\n" : "Installed Viet Keyboard by TD Start Menu shortcut\n") : "Shortcut operation failed\n");
     CoUninitialize(); return ok ? 0 : 20;
 }
 // --enable/--disable/--telex/--vni on the running host.

@@ -1,7 +1,7 @@
 # Báo cáo xác minh MVP 0.2
 
 Ngày 06/10/2026. Windows 11 x64, Python 3.12.14, Zig 0.13.0,
-target `x86_64-windows-gnu`, tối ưu O2. DLL và host `VietGPT.exe` đã build thật;
+target `x86_64-windows-gnu`, tối ưu O2. DLL và host `VietKeyboard.exe` đã build thật;
 exe dùng subsystem Windows, không mở cửa sổ terminal khi chạy nền.
 
 ## Kết quả chức năng
@@ -51,10 +51,10 @@ $env:VG_BUILD_CACHE = Join-Path (Get-Location) '.cache\zig'
 .\scripts\python.cmd scripts/build_windows.py
 .\scripts\python.cmd scripts/verify_vendor.py
 .\scripts\python.cmd -m unittest discover -s tests -v
-.\build\VietGPT.exe --self-test | Out-String
-.\build\VietGPT.exe --integration-test | Out-String
-.\build\VietGPT.exe --inspect-focus | Out-String
-.\build\VietGPT.exe --status | Out-String
+.\build\VietKeyboard.exe --self-test | Out-String
+.\build\VietKeyboard.exe --integration-test | Out-String
+.\build\VietKeyboard.exe --inspect-focus | Out-String
+.\build\VietKeyboard.exe --status | Out-String
 ```
 
 - Build Zig 0.13.0 x64 pass; DLL giữ nguyên. Hash exe mới ở `build.json`.
@@ -77,7 +77,7 @@ $env:VG_BUILD_CACHE = Join-Path (Get-Location) '.cache\zig'
 Zalo đang chạy từ thư mục bản 26.10.10 tại lần xác minh cuối 09:46:13
 06/10/2026 (Asia/Saigon). Đây là xác nhận của người dùng; không có assertion
 tự động về giá trị ô nhập. Chưa kiểm tra VNI/correction/undo trực tiếp trong
-Zalo; các ca đó pass trong harness riêng của VietGPT.
+Zalo; các ca đó pass trong harness riêng của Viet Keyboard by TD.
 
 Trong phiên, Zalo đổi sang 26.10.10.3064 và cửa sổ biến mất khi đang dùng công cụ
 giao diện. Windows Application Event 1000 ghi crash trong `Zalo.exe` lúc
@@ -92,7 +92,7 @@ shortcut Start Menu tồn tại và target khớp exe trong repo, autostart tắ
 UniKey không chạy. Không thay benchmark core vì thuật toán/dữ liệu không đổi.
 
 Đóng gói bằng `.\scripts\python.cmd scripts/package.py`, tạo lại
-`../Ban phim VietGPT-MVP.zip`. Kiểm tra CRC archive, đối chiếu đủ 74 tệp
+`../VietKeyboard-MVP.zip`. Kiểm tra CRC archive, đối chiếu đủ 74 tệp
 source/docs/binary với repo và SHA256 exe/DLL với `build.json`: pass.
 Không có state, Git, cache/compiler hay ảnh/nội dung trò chuyện trong gói.
 
@@ -110,13 +110,13 @@ clipboard hoặc SetValue. Các lời gọi nằm trên worker; hook không ch�
 Các lệnh chạy từ repo, GUI/harness/diagnostic chạy trên desktop thật:
 
 ```powershell
-.\build\VietGPT.exe --quit | Out-String
+.\build\VietKeyboard.exe --quit | Out-String
 $env:VG_BUILD_CACHE = Join-Path (Get-Location) '.cache\zig'
 .\scripts\python.cmd scripts/build_windows.py
-.\build\VietGPT.exe --self-test | Out-String
-.\build\VietGPT.exe --integration-test | Out-String
-.\build\VietGPT.exe --inspect-focus | Out-String
-.\build\VietGPT.exe --status | Out-String
+.\build\VietKeyboard.exe --self-test | Out-String
+.\build\VietKeyboard.exe --integration-test | Out-String
+.\build\VietKeyboard.exe --inspect-focus | Out-String
+.\build\VietKeyboard.exe --status | Out-String
 .\scripts\python.cmd scripts/package.py
 ```
 
@@ -165,12 +165,12 @@ Các lệnh chạy lại từ repo:
 ```powershell
 .\scripts\python.cmd scripts/verify_vendor.py
 .\scripts\python.cmd -m unittest discover -s tests -v
-.\build\VietGPT.exe --self-test | Out-String
-.\scripts\python.cmd -m vietgpt compose 'tooi dduowcj '
-.\scripts\python.cmd -m vietgpt compose 'tooii '
-Get-FileHash build/VietGPT.exe,build/vietgpt_engine.dll -Algorithm SHA256
+.\build\VietKeyboard.exe --self-test | Out-String
+.\scripts\python.cmd -m viet_keyboard compose 'tooi dduowcj '
+.\scripts\python.cmd -m viet_keyboard compose 'tooii '
+Get-FileHash build/VietKeyboard.exe,build/viet_keyboard_engine.dll -Algorithm SHA256
 # --status chạy ngoài desktop cô lập của sandbox:
-.\build\VietGPT.exe --status | Out-String
+.\build\VietKeyboard.exe --status | Out-String
 ```
 
 - Vendor 19 tệp pass; Python 24 tests pass trong 0,048 s, gồm 1.307 fixture;
@@ -211,13 +211,13 @@ Kết quả thực chạy sau build Zig 0.13.0 x64:
 ```text
 verify_vendor.py: 19 files passed
 unittest: 24 tests passed
-VietGPT.exe --self-test: 1545 checks passed
+VietKeyboard.exe --self-test: 1545 checks passed
 test_tsf.py: 8 checks passed
 ```
 
 `test_tsf.py` tải DLL trực tiếp, kiểm tra exports/COM factory và core mà không
 đăng ký profile. Registration roundtrip không nâng quyền trả `0x80004005`;
-HKCU/HKLM/profile được kiểm tra không còn mục của VietGPT sau lần thử. Script
+HKCU/HKLM/profile được kiểm tra không còn mục của Viet Keyboard by TD sau lần thử. Script
 registration hiện yêu cầu Administrator, launcher dùng UAC. Chưa chạy lại ca
 này có UAC và chưa bật profile để gõ thật.
 
@@ -237,9 +237,9 @@ Lệnh và kết quả thực chạy:
 ```powershell
 $env:VG_BUILD_CACHE = Join-Path (Get-Location) '.cache\zig'
 .\scripts\python.cmd scripts/build_windows.py
-.\build\VietGPT.exe --self-test | Out-String
+.\build\VietKeyboard.exe --self-test | Out-String
 # Harness chạy ngoài desktop cô lập của sandbox:
-.\build\VietGPT.exe --integration-test | Out-String
+.\build\VietKeyboard.exe --integration-test | Out-String
 ```
 
 - Build Zig 0.13.0 x64: pass; native **1.545 checks pass**; foreground harness
@@ -283,14 +283,14 @@ khác vẫn dùng đường Backspace cũ, hoặc pass-through theo policy hiệ
 Lệnh thực chạy:
 
 ```powershell
-.\build\VietGPT.exe --quit | Out-String
+.\build\VietKeyboard.exe --quit | Out-String
 $env:VG_BUILD_CACHE = Join-Path (Get-Location) '.cache\zig'
 .\scripts\python.cmd scripts/build_windows.py
-.\build\VietGPT.exe --self-test | Out-String
+.\build\VietKeyboard.exe --self-test | Out-String
 .\scripts\python.cmd scripts/verify_vendor.py
 # Harness trên desktop thật, cửa sổ test phải foreground:
-.\build\VietGPT.exe --integration-test | Out-String
-.\build\VietGPT.exe --inspect-focus | Out-String
+.\build\VietKeyboard.exe --integration-test | Out-String
+.\build\VietKeyboard.exe --inspect-focus | Out-String
 ```
 
 - Zig 0.13.0 x64/O2: pass; vendor **19 tệp nguyên trạng**; native **1.558
@@ -356,15 +356,15 @@ kết hợp TextEditPattern, không suy editable chỉ từ IsReadOnly=false.
 Lệnh đã chạy (từ repo):
 
 ```powershell
-.\build\VietGPT.exe --quit | Out-String
+.\build\VietKeyboard.exe --quit | Out-String
 # Chờ/kiểm tra process đã thoát trước build cuối.
 $env:VG_BUILD_CACHE = Join-Path (Get-Location) '.cache\zig'
 .\scripts\python.cmd scripts/build_windows.py
-.\build\VietGPT.exe --self-test | Out-String
+.\build\VietKeyboard.exe --self-test | Out-String
 .\scripts\python.cmd scripts/verify_vendor.py
 # Chạy trên desktop thật; đưa cửa sổ harness lên foreground:
-.\build\VietGPT.exe --integration-test | Out-String
-.\build\VietGPT.exe --inspect-focus | Out-String
+.\build\VietKeyboard.exe --integration-test | Out-String
+.\build\VietKeyboard.exe --inspect-focus | Out-String
 .\scripts\python.cmd scripts/package.py
 .\scripts\python.cmd .cache/verify_chrome_package.py
 ```
@@ -444,7 +444,7 @@ Thêm rule/prefix trái cho hook/Python: 133 từ, 24 rule một từ, 8 typo/3 
 57 cặp prefix. Không đọc surrounding text/clipboard/log/corpus mạng.
 TSF build lại với context opt-out, chưa cài/bật. Phạm vi: CONTEXT_CORRECTION.
 
-Các lệnh đã chạy từ repo: `build/VietGPT.exe --quit` và xác minh process dừng
+Các lệnh đã chạy từ repo: `build/VietKeyboard.exe --quit` và xác minh process dừng
 trên desktop thật; `scripts/python.cmd scripts/build_windows.py` và
 `scripts/build_tsf.py` với `VG_BUILD_CACHE=.cache/zig`; vendor verification;
 `-m unittest discover -s tests -v`; native `--self-test`; `scripts/test_tsf.py`;
@@ -603,15 +603,15 @@ file kết quả thử/từ điển cá nhân không được đóng gói.
 ## XArena 9.4 — 06/10/2026
 
 - Người dùng gõ trong ô chat và quan sát `thuwr treen`, `tooi dduowjc` giữ
-  nguyên khi VietGPT chạy quyền thường. Layout của thread XArena là English US
+  nguyên khi Viet Keyboard by TD chạy quyền thường. Layout của thread XArena là English US
   `0x04090409`; lỗi không phải do layout hoặc công tắc Telex.
 - Probe nền chờ đúng process: `Arena.exe`, foreground class
   `FLUTTER_RUNNER_WIN32_WINDOW`, focus class `FLUTTERVIEW`; policy báo
   `safe-window=0`, `permitted=0`, host-policy=30. Không đọc value/text.
-- Token probe xác nhận XArena high integrity RID 12288 và VietGPT thường medium
+- Token probe xác nhận XArena high integrity RID 12288 và Viet Keyboard by TD thường medium
   RID 8192. Binary XArena có chữ ký EV hợp lệ và manifest nhúng
   `requestedExecutionLevel level="requireAdministrator" uiAccess="false"`.
-- Dừng host thường, người dùng tự chấp nhận UAC, khởi động cùng VietGPT.exe ở
+- Dừng host thường, người dùng tự chấp nhận UAC, khởi động cùng VietKeyboard.exe ở
   RID 12288. Người dùng xác nhận `tooi dduowcj ` → `tôi được ` trong ô chat.
   Đây là kiểm thử tay một ca Telex; chưa thử VNI/correction/undo/ngữ cảnh và
   không suy ra tương thích mọi control Flutter hoặc phiên bản XArena.
@@ -621,10 +621,10 @@ file kết quả thử/từ điển cá nhân không được đóng gói.
 - Kiểm tra tĩnh xác nhận binary/launcher có trong repo, nhánh quyền thường trả
   non-admin đúng dự kiến. ZIP tạo lại có 95 tệp, CRC pass, chứa launcher và ba
   tài liệu README/STATUS/TEST_REPORT khớp byte; không chứa `.cache` probe.
-- Thêm `Mo VietGPT va XArena.cmd` để nối chuỗi UAC → dừng host → mở host high
-  → xác nhận process VietGPT xuất hiện → mở XArena. Kiểm tra đường dẫn cài đặt
+- Thêm `Mo Viet Keyboard va XArena.cmd` để nối chuỗi UAC → dừng host → mở host high
+  → xác nhận process Viet Keyboard by TD xuất hiện → mở XArena. Kiểm tra đường dẫn cài đặt
   hiện tại `C:\Program Files\XArena\Arena.exe` tồn tại; chưa chạy launcher
-  end-to-end để không đóng phiên XArena/VietGPT high đang hoạt động của người dùng.
+  end-to-end để không đóng phiên XArena/VietKeyboard high đang hoạt động của người dùng.
 - Package sau thay đổi: 96 tệp, CRC pass, có launcher kết hợp và launcher chỉ
   bật bộ gõ; `.cache`/probe/state vẫn bị loại.
 
@@ -664,7 +664,7 @@ file kết quả thử/từ điển cá nhân không được đóng gói.
 ## Microsoft Word — 06/10/2026
 
 - Ảnh người dùng cho thấy Word giữ nguyên chuỗi Telex. Kiểm tra ban đầu xác
-  nhận `WINWORD.EXE` đang mở nhưng VietGPT không chạy; sau khi bật host,
+  nhận `WINWORD.EXE` đang mở nhưng Viet Keyboard by TD không chạy; sau khi bật host,
   `--status` báo `running enabled telex autocorrect hook-ready learning-on`.
 - Probe màn hình Start của Word trả focus `NetUIHWND`, phần tử ListItem và
   ancestor `NetUIFullpageUIWindow`; policy vẫn từ chối. Không dùng metadata
@@ -703,7 +703,7 @@ file kết quả thử/từ điển cá nhân không được đóng gói.
   accent skeleton và edit distance nhỏ. Các bảo vệ hiện có chạy trước suy luận.
 - `Kiem tra.cmd` pass: 19 tệp upstream, **53 Python tests**, **1.915 native
   checks**, 8 TSF self-test và 28 kiểm tra persistence native/Python.
-- `VietGPT.exe --integration-test` pass **27 cases**, gồm
+- `VietKeyboard.exe --integration-test` pass **27 cases**, gồm
   `neesuu looixi suwa ` → `nếu lỗi sửa ` qua hook/SendInput thật.
 - Hai process `--integration-test-learning` dùng một file UUID dưới `.cache`:
   lần đầu **13 checks pass**, lần restart **2 checks pass**; xác nhận ba cặp
@@ -712,9 +712,9 @@ file kết quả thử/từ điển cá nhân không được đóng gói.
 - `scripts/benchmark.py` sau warmup: p95 engine 0,0017ms, boundary Python
   0,0069ms, context Python 0,0044ms, context native 0,0010ms. Phép đo không
   gồm hook/UIA/SendInput/render và không suy ra chất lượng ngôn ngữ thực tế.
-- Binary: VietGPT.exe SHA256
+- Binary: VietKeyboard.exe SHA256
   `531b1e48357c1f109d6acd83c766b23c62da7444cab4139970d4da7833b5b1a9`;
-  VietGPT.TSF.dll SHA256
+  VietKeyboard.TSF.dll SHA256
   `f4d73b8a3ed91b34335e85798b9ba68baf3827fee03a571b6f3841d69195e833`;
   engine DLL không đổi.
 
@@ -746,7 +746,7 @@ file kết quả thử/từ điển cá nhân không được đóng gói.
 - Thay vị trí `CW_USEDEFAULT` bằng phép tính theo work area của màn hình gần
   con trỏ: tâm ngang 50%, tâm dọc 50% (nằm giữa dải 30%–70%). Kích thước
   790×690 được giữ nguyên; chỉ co theo work area nếu màn hình nhỏ hơn.
-- Build host Zig 0.13.0/O2/x64 pass. `VietGPT.exe --self-test` đạt **1.922
+- Build host Zig 0.13.0/O2/x64 pass. `VietKeyboard.exe --self-test` đạt **1.922
   checks**, gồm ca căn giữa trên work area lệch gốc và ca giới hạn theo màn
   hình nhỏ. Không chạy lại foreground typing harness vì không đổi hook,
   SendInput, engine, data hoặc input policy.
@@ -754,7 +754,7 @@ file kết quả thử/từ điển cá nhân không được đóng gói.
   `0,40–2560,1440`, window rect `885,395–1675,1085`; tâm X đều là `1280`,
   tâm Y ở đúng `0,5` chiều cao work area. `--status` sau khi mở manager:
   `running enabled telex autocorrect hook-ready learning-on`.
-- SHA256 `VietGPT.exe`:
+- SHA256 `VietKeyboard.exe`:
   `5540a999ee35c7accca3598999053e2d4a43bc5f4a5e66377688c7733e81ab6b`.
 
 ## Trả focus sau thao tác từ điển cá nhân — 07/10/2026
@@ -762,7 +762,7 @@ file kết quả thử/từ điển cá nhân không được đóng gói.
 - Sửa manager native để ghi nhớ danh sách và chỉ số trước thao tác. Khi worker
   trả kết quả, UI mới refresh, chọn dòng kề phù hợp và gọi focus về bảng.
   Approve/protect đồng thời nạp source/target của dòng nghi ngờ kế tiếp.
-- `VietGPT.exe --self-test`: **1.925 checks pass**, thêm ba regression cho
+- `VietKeyboard.exe --self-test`: **1.925 checks pass**, thêm ba regression cho
   giữ chỉ số giữa bảng, lùi về dòng trước khi xóa dòng cuối và bảng rỗng.
 - `scripts/test_personal_focus.py`: **6 checks pass** trên cửa sổ/worker thật
   với fixture `.cache`: approve và protect đều focus/chọn/nạp dòng review kế;
@@ -771,7 +771,7 @@ file kết quả thử/từ điển cá nhân không được đóng gói.
   checks, 8 TSF checks, 35 persistence checks và 6 focus integration checks.
   Không dùng file cá nhân thật; không chạy lại foreground typing harness vì
   không đổi hook, SendInput, engine, correction data hoặc input policy.
-- SHA256 `VietGPT.exe`:
+- SHA256 `VietKeyboard.exe`:
   `0ab06a5f401d3472c993d1d23f4f6427c620f8fee28f3855fb3002a971511e8e`.
 - Trong lần đóng gói đầu, `.sentry-native` xuất hiện trong cây repo và có file
   đang khóa nên `package.py` dừng với `PermissionError`; ZIP dở không được

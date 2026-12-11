@@ -10,12 +10,12 @@
 #include <mutex>
 #include <new>
 
-using namespace vietgpt;
+using namespace viet_keyboard;
 
 namespace {
-const CLSID ClsidVietGptTsf = {0x6f5e8d68,0xe62a,0x45be,{0x99,0x70,0x51,0xd4,0xc7,0xef,0xa4,0x3b}};
-const GUID ProfileVietGptTsf = {0x34c801f4,0x9185,0x4e99,{0x8b,0x4b,0x74,0xb0,0x94,0x90,0x2b,0xac}};
-constexpr wchar_t ServiceName[] = L"Bàn phím VietGPT (TSF thử nghiệm)";
+const CLSID ClsidVietKeyboardTsf = {0x6f5e8d68,0xe62a,0x45be,{0x99,0x70,0x51,0xd4,0xc7,0xef,0xa4,0x3b}};
+const GUID ProfileVietKeyboardTsf = {0x34c801f4,0x9185,0x4e99,{0x8b,0x4b,0x74,0xb0,0x94,0x90,0x2b,0xac}};
+constexpr wchar_t ServiceName[] = L"Viet Keyboard by TD (TSF thử nghiệm)";
 constexpr LANGID VietnameseLanguage = MAKELANGID(LANG_VIETNAMESE, SUBLANG_DEFAULT);
 
 HINSTANCE moduleInstance{};
@@ -332,7 +332,7 @@ public:
 
 HRESULT registerComServer(bool install) {
     wchar_t guid[64]{}, path[32768]{};
-    if (!StringFromGUID2(ClsidVietGptTsf, guid, 64)) return E_FAIL;
+    if (!StringFromGUID2(ClsidVietKeyboardTsf, guid, 64)) return E_FAIL;
     if (!GetModuleFileNameW(moduleInstance, path, 32768)) return HRESULT_FROM_WIN32(GetLastError());
     std::wstring key = L"Software\\Classes\\CLSID\\" + std::wstring(guid);
     if (!install) {
@@ -359,18 +359,18 @@ HRESULT registerTsf(bool install) {
     HRESULT hr = CoCreateInstance(CLSID_TF_InputProcessorProfiles, nullptr, CLSCTX_INPROC_SERVER,
         IID_ITfInputProcessorProfileMgr, reinterpret_cast<void**>(&profiles));
     wchar_t path[32768]{}; GetModuleFileNameW(moduleInstance, path, 32768);
-    if (SUCCEEDED(hr) && install) hr = profiles->RegisterProfile(ClsidVietGptTsf, VietnameseLanguage,
-        ProfileVietGptTsf, ServiceName, ULONG(wcslen(ServiceName)), path, ULONG(wcslen(path)), 0,
+    if (SUCCEEDED(hr) && install) hr = profiles->RegisterProfile(ClsidVietKeyboardTsf, VietnameseLanguage,
+        ProfileVietKeyboardTsf, ServiceName, ULONG(wcslen(ServiceName)), path, ULONG(wcslen(path)), 0,
         nullptr, 0, FALSE, 0);
-    if (profiles && !install) hr = profiles->UnregisterProfile(ClsidVietGptTsf,
-        VietnameseLanguage, ProfileVietGptTsf, 0);
+    if (profiles && !install) hr = profiles->UnregisterProfile(ClsidVietKeyboardTsf,
+        VietnameseLanguage, ProfileVietKeyboardTsf, 0);
     release(profiles);
     ITfCategoryMgr* categories{};
     HRESULT categoryHr = CoCreateInstance(CLSID_TF_CategoryMgr, nullptr, CLSCTX_INPROC_SERVER,
         IID_ITfCategoryMgr, reinterpret_cast<void**>(&categories));
     if (SUCCEEDED(categoryHr)) categoryHr = install
-        ? categories->RegisterCategory(ClsidVietGptTsf, GUID_TFCAT_TIP_KEYBOARD, ClsidVietGptTsf)
-        : categories->UnregisterCategory(ClsidVietGptTsf, GUID_TFCAT_TIP_KEYBOARD, ClsidVietGptTsf);
+        ? categories->RegisterCategory(ClsidVietKeyboardTsf, GUID_TFCAT_TIP_KEYBOARD, ClsidVietKeyboardTsf)
+        : categories->UnregisterCategory(ClsidVietKeyboardTsf, GUID_TFCAT_TIP_KEYBOARD, ClsidVietKeyboardTsf);
     release(categories);
     return FAILED(hr) ? hr : categoryHr;
 }
@@ -381,7 +381,7 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, void*) {
     return TRUE;
 }
 extern "C" HRESULT WINAPI DllGetClassObject(REFCLSID clsid, REFIID iid, void** object) {
-    if (clsid != ClsidVietGptTsf) return CLASS_E_CLASSNOTAVAILABLE;
+    if (clsid != ClsidVietKeyboardTsf) return CLASS_E_CLASSNOTAVAILABLE;
     auto* factory = new(std::nothrow) ClassFactory;
     if (!factory) return E_OUTOFMEMORY;
     HRESULT hr = factory->QueryInterface(iid, object); factory->Release(); return hr;
@@ -408,7 +408,7 @@ extern "C" __declspec(dllexport) int vg_tsf_self_test(int* checks) {
     int count = 0; auto require = [&](bool ok) { ++count; if (!ok) throw 1; };
     try {
         IClassFactory* factory{};
-        require(DllGetClassObject(ClsidVietGptTsf, IID_IClassFactory, reinterpret_cast<void**>(&factory)) == S_OK);
+        require(DllGetClassObject(ClsidVietKeyboardTsf, IID_IClassFactory, reinterpret_cast<void**>(&factory)) == S_OK);
         ITfTextInputProcessor* service{};
         require(factory->CreateInstance(nullptr, IID_ITfTextInputProcessor, reinterpret_cast<void**>(&service)) == S_OK);
         ITfKeyEventSink* keys{}; ITfThreadMgrEventSink* events{}; ITfCompositionSink* composition{};

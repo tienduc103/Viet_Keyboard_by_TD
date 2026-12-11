@@ -7,28 +7,37 @@
 #include <mutex>
 #include <thread>
 
-namespace vietgpt {
+namespace viet_keyboard {
 constexpr size_t PersonalMaxEntries = 1024, PersonalMaxBytes = 131072;
 // Review rows are optional hints: they stop growing here so real choices still fit.
 constexpr size_t PersonalReviewReserveBytes = 16384;
 // At rest the file is a DPAPI blob bound to the Windows user: other accounts, an offline copy of
 // the disk, a backup or a synced folder cannot read it. Any program running as the same user can,
 // so this does not protect against malware already running in the session.
-// Format: magic line, then the CryptProtectData output of the plain "VietGPT-Personal\t1" text.
+// Format: magic line, then the CryptProtectData output of the plain "VietKeyboard-Personal\t1" text.
 // A plain file from an older build is still read and is re-saved sealed on its next transaction.
-constexpr char PersonalSealMagic[] = "VietGPT-Personal-DPAPI\t1\n";
+// Files written before the rename to Viet Keyboard by TD carry the "VietGPT-" names; they are
+// still read and are re-saved with the current names.
+constexpr char PersonalSealMagic[] = "VietKeyboard-Personal-DPAPI\t1\n";
+constexpr char PersonalLegacySealMagic[] = "VietGPT-Personal-DPAPI\t1\n";
 constexpr size_t PersonalSealMagicSize = sizeof(PersonalSealMagic) - 1, PersonalSealOverhead = 4096;
+constexpr size_t PersonalLegacySealMagicSize = sizeof(PersonalLegacySealMagic) - 1;
 inline DATA_BLOB personalEntropy() {
+    // Do not change: every sealed file, old or new, is encrypted with exactly these bytes.
     static const char value[] = "VietGPT personal dictionary v1";
     return DATA_BLOB{DWORD(sizeof(value) - 1), reinterpret_cast<BYTE*>(const_cast<char*>(value))};
 }
-inline bool personalSealed(const std::string& raw) {
-    return raw.compare(0, PersonalSealMagicSize, PersonalSealMagic) == 0;
+// Length of the seal line at the start of raw, or 0 for a plain file.
+inline size_t personalSealPrefix(const std::string& raw) {
+    if (raw.compare(0, PersonalSealMagicSize, PersonalSealMagic) == 0) return PersonalSealMagicSize;
+    if (raw.compare(0, PersonalLegacySealMagicSize, PersonalLegacySealMagic) == 0) return PersonalLegacySealMagicSize;
+    return 0;
 }
+inline bool personalSealed(const std::string& raw) { return personalSealPrefix(raw) != 0; }
 inline std::string sealPersonal(const std::string& plain) {
     DATA_BLOB input{DWORD(plain.size()), reinterpret_cast<BYTE*>(const_cast<char*>(plain.data()))}, output{};
     auto entropy = personalEntropy();
-    if (!CryptProtectData(&input, L"VietGPT personal dictionary", &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output))
+    if (!CryptProtectData(&input, L"Viet Keyboard by TD personal dictionary", &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output))
         throw std::runtime_error("Cannot encrypt personal dictionary; preserving previous file");
     std::string result(PersonalSealMagic, PersonalSealMagicSize);
     result.append(reinterpret_cast<const char*>(output.pbData), output.cbData);
@@ -36,8 +45,8 @@ inline std::string sealPersonal(const std::string& plain) {
     return result;
 }
 inline std::string unsealPersonal(const std::string& raw) {
-    DATA_BLOB input{DWORD(raw.size() - PersonalSealMagicSize),
-                    reinterpret_cast<BYTE*>(const_cast<char*>(raw.data() + PersonalSealMagicSize))}, output{};
+    const auto prefix = personalSealPrefix(raw);
+    DATA_BLOB input{DWORD(raw.size() - prefix), reinterpret_cast<BYTE*>(const_cast<char*>(raw.data() + prefix))}, output{};
     auto entropy = personalEntropy();
     if (!CryptUnprotectData(&input, nullptr, &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output))
         throw std::runtime_error("Cannot decrypt personal dictionary (another Windows user or machine?); preserving file");
@@ -94,7 +103,7 @@ inline PersonalData decodePersonal(const std::string& raw) {
         auto line = text.substr(start, end - start); if (!line.empty() && line.back() == L'\r') line.pop_back();
         lines.push_back(line); start = end + 1;
     }
-    if (lines.size() < 2 || lines[0] != L"VietGPT-Personal\t1" ||
+    if (lines.size() < 2 || (lines[0] != L"VietKeyboard-Personal\t1" && lines[0] != L"VietGPT-Personal\t1") ||
         (lines[1] != L"learning\t0" && lines[1] != L"learning\t1"))
         throw std::runtime_error("Invalid personal file format/version; preserving file");
     PersonalData result; result.learning = lines[1] == L"learning\t1";
@@ -135,7 +144,7 @@ inline PersonalData decodePersonal(const std::string& raw) {
 }
 // File bytes without the round-trip validation; use encodePersonal() for anything written.
 inline std::string serializePersonal(const PersonalData& data) {
-    std::wstring text = L"VietGPT-Personal\t1\nlearning\t" + std::wstring(data.learning ? L"1\n" : L"0\n");
+    std::wstring text = L"VietKeyboard-Personal\t1\nlearning\t" + std::wstring(data.learning ? L"1\n" : L"0\n");
     for (const auto& word : data.protectedWords) text += L"protect\t" + word + L"\n";
     for (const auto& entry : data.replacements) text += L"replace\t" + entry.first + L"\t" + entry.second + L"\n";
     for (const auto& entry : data.reviews)
@@ -220,6 +229,8 @@ struct PersonalStore {
             if (sealed) *sealed = false;
             return decodePersonal(raw);
         }
+        // A pre-rename envelope is re-saved with the current magic, like a plain file.
+        if (sealed && personalSealPrefix(raw) != PersonalSealMagicSize) *sealed = false;
         auto plain = unsealPersonal(raw);
         auto data = decodePersonal(plain);
         SecureZeroMemory(plain.data(), plain.size());
@@ -331,7 +342,7 @@ public:
                 PersonalResult result; result.kind = command.kind; result.source = command.source;
                 try {
                     if (readOnly && command.kind != PersonalOp::Reload)
-                        throw std::runtime_error("Administrator host is read-only; choice not saved. Run VietGPT without admin rights to save.");
+                        throw std::runtime_error("Administrator host is read-only; choice not saved. Run Viet Keyboard by TD without admin rights to save.");
                     result.data = command.kind == PersonalOp::Reload ? store.load() : store.update(command);
                     if (command.kind == PersonalOp::Reload && result.data == last && lastError.empty()) continue;
                     last = result.data; lastError.clear();

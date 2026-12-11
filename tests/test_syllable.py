@@ -3,10 +3,10 @@ from pathlib import Path
 import unicodedata
 import unittest
 
-from vietgpt.correction import Corrector
-from vietgpt.session import TypingSession
-from vietgpt.syllable import is_syllable
-from vietgpt.telex_inference import canonical_telex
+from viet_keyboard.correction import Corrector
+from viet_keyboard.session import TypingSession
+from viet_keyboard.syllable import is_syllable
+from viet_keyboard.telex_inference import canonical_telex
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = json.loads((ROOT / "tests/syllable_cases.json").read_text(encoding="utf-8"))

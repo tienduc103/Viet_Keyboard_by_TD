@@ -1,2 +1,2 @@
 @echo off
-"%~dp0build\VietGPT.exe" --quit
+"%~dp0build\VietKeyboard.exe" --quit

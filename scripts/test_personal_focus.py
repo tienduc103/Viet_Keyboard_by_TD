@@ -8,7 +8,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from vietgpt.personal import PersonalStore
+from viet_keyboard.personal import PersonalStore
 
 
 def main():
@@ -23,13 +23,13 @@ def main():
     store.update("review", "chieuf", "chiều", context="theo")
     store.update("review", "chowf", "chờ", context="tôi")
     store.update("review", "danhf", "dành", context="tôi")
-    env = dict(os.environ, VIETGPT_PERSONAL_FILE=str(path))
-    exe = Path(os.environ.get("VIETGPT_HOST", ROOT / "build/VietGPT.exe"))
+    env = dict(os.environ, VIETKB_PERSONAL_FILE=str(path))
+    exe = Path(os.environ.get("VIETKB_HOST", ROOT / "build/VietKeyboard.exe"))
     try:
         status = subprocess.run([str(exe), "--status"], capture_output=True, check=False)
         # 1 means not running. 2 means a host is running but does not answer (older elevated build).
         if status.returncode != 1:
-            raise RuntimeError("Hãy thoát VietGPT trước khi chạy personal focus integration test.")
+            raise RuntimeError("Hãy thoát Viet Keyboard by TD trước khi chạy personal focus integration test.")
         result = subprocess.run(
             [str(exe), "--integration-test-personal-focus"],
             env=env,

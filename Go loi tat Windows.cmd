@@ -1,3 +1,3 @@
 @echo off
-"%~dp0build\VietGPT.exe" --uninstall
+"%~dp0build\VietKeyboard.exe" --uninstall
 if errorlevel 1 pause

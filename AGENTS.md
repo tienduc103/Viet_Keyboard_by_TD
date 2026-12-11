@@ -1,4 +1,4 @@
-# Hướng dẫn dự án — Bàn phím VietGPT
+# Hướng dẫn dự án — Viet Keyboard by TD
 
 ## Bắt đầu một chat tiếp nối
 
@@ -45,7 +45,7 @@ phiên; `README.md` lưu cách sử dụng. Cập nhật đúng tệp khi công 
 | `native/tsf_service.cpp` | TSF preview: profile, key sink, composition và edit session |
 | `native/input_policy.hpp` | Chính sách metadata cho ô chuẩn, composer Zalo và editor Notepad++/Scintilla đã nhận diện |
 | `native/generated_data.hpp` | Bảng sinh từ dữ liệu; không chỉnh bằng tay |
-| `vietgpt/` | Wrapper engine, correction/edit distance, session, CLI và demo Tk |
+| `viet_keyboard/` | Wrapper engine, correction/edit distance, session, CLI và demo Tk |
 | `data/` | Dictionary, rule, danh sách English và cấu trúc âm tiết (`phonotactics.json`) |
 | `tests/` | Python regression và fixture Telex upstream |
 | `scripts/` | Sinh dữ liệu native, build, kiểm thử toàn vẹn, benchmark và đóng gói |
@@ -56,13 +56,13 @@ Host hook tự sửa rule một từ và rule ngữ cảnh trái đã khai báo,
 log, reset khi focus/cursor/mode/edit thay đổi. TSF preview tắt ngữ cảnh mới.
 Candidate ranking/edit distance nằm ở Python; không báo rằng popup, mô hình
 ngữ nghĩa hoặc dự đoán từ tiếp theo đã có. Xem `docs/CONTEXT_CORRECTION.md`.
-Host hook và Python có từ điển cá nhân `%LOCALAPPDATA%\VietGPT\personal.tsv`: khi
+Host hook và Python có từ điển cá nhân `%LOCALAPPDATA%\VietKeyboard\personal.tsv`: khi
 học bật, tự lưu cặp sửa đã thực sự áp dụng và ngoại lệ khi hoàn tác; vẫn
 cho phép lựa chọn tường minh. TSF chưa nạp store. Xem `docs/PERSONAL_DICTIONARY.md`.
 Khi học bật, corrector được suy luận lỗi mới từ bảng ứng viên sinh từ dictionary
 và Telex chuẩn, nhưng chỉ áp dụng ứng viên duy nhất có bằng chứng mạnh; TSF tắt
 suy luận này vì chưa nạp công tắc/store cá nhân.
-Token đúng cấu trúc âm tiết tiếng Việt (`vietgpt/syllable.py`, `SyllableRules`)
+Token đúng cấu trúc âm tiết tiếng Việt (`viet_keyboard/syllable.py`, `SyllableRules`)
 không bao giờ bị suy luận sửa: `cô`/`có`, `cửa`/`của`, `mời`/`mới` khác nhau về
 nghĩa, chỉ ngữ cảnh mới phân biệt được. Ngoại lệ có chủ đích duy nhất là rule
 `sưa → sửa` theo ví dụ người dùng yêu cầu. Từ điển 133 từ không đủ để coi từ
@@ -87,7 +87,7 @@ Cặp review bị người dùng loại được lưu bền theo `source → sug
 - Không ghi log phím/văn bản, không đọc clipboard hoặc giá trị văn bản của
   ứng dụng khác để thu thập dữ liệu. Tính năng ngữ cảnh tương lai cần xác định
   phạm vi đọc và cách giữ dữ liệu local rõ ràng trước khi triển khai.
-- Nhật ký hoạt động (`%LOCALAPPDATA%\VietGPT\logs`) chỉ nhận metadata: vòng đời,
+- Nhật ký hoạt động (`%LOCALAPPDATA%\VietKeyboard\logs`) chỉ nhận metadata: vòng đời,
   lỗi với thông điệp cố định, bộ đếm cộng dồn. Không bao giờ truyền chữ đã gõ, token,
   từ cá nhân, tiêu đề cửa sổ hay giá trị ô nhập vào `activityLog.write`; tên process
   chỉ ghi khi người dùng bật `log_detail=1`. Hook chỉ tăng bộ đếm hoặc PostMessage,
@@ -113,10 +113,10 @@ Cặp review bị người dùng loại được lưu bền theo `source → sug
 
 - Build đã xác minh bằng Zig 0.13.0, Windows x64. CMake/MSVC và CI mới là
   scaffold, chưa có kết quả chạy; chỉ nâng trạng thái sau khi kiểm tra thật.
-- Trước khi ghi đè exe đang chạy, dùng `VietGPT.exe --quit`; kiểm tra nó đã
+- Trước khi ghi đè exe đang chạy, dùng `VietKeyboard.exe --quit`; kiểm tra nó đã
   thoát rồi build. Với thay đổi DLL, đóng demo Python đang giữ DLL nếu cần.
   Muốn build thử khi host còn chạy, đặt `VG_HOST_OUTPUT`/`VG_TSF_OUTPUT` sang
-  `build-next\` và trỏ `VIETGPT_HOST`/`VIETGPT_TSF` vào đó khi chạy script test.
+  `build-next\` và trỏ `VIETKB_HOST`/`VIETKB_TSF` vào đó khi chạy script test.
 - Trên máy này có thể có nhiều phiên làm việc cùng repo. Kiểm tra `ListAgents` và
   so sánh file trước khi sửa; đừng build/triển khai đè khi phiên khác đang dở việc.
 - Kiểm thử đúng phần thay đổi. Với engine/correction/dữ liệu, chạy vendor
@@ -128,7 +128,7 @@ Cặp review bị người dùng loại được lưu bền theo `source → sug
   Đừng diễn giải xung đột UniKey hoặc mất focus thành engine đã vượt kiểm thử.
   Phiên trước UniKey elevated không thể bị đóng bằng công cụ; người dùng đã
   tự thoát. Kiểm tra trạng thái mới nếu gặp lại xung đột.
-- Test học/undo phải dùng file fixture dưới `.cache` qua VIETGPT_PERSONAL_FILE;
+- Test học/undo phải dùng file fixture dưới `.cache` qua VIETKB_PERSONAL_FILE;
   harness thường không ghi state. Restart không xóa từ cá nhân đã lưu.
   Giữ lựa chọn thật của người dùng, khôi phục host dùng file mặc định khi
   nhiệm vụ bao gồm bàn giao bản đang chạy.

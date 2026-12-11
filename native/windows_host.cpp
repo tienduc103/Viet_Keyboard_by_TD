@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Portable Windows input host. Bounded self-typed context stays only in RAM.
-// Composition root of VietGPT.exe: the modules under native/host form one translation
+// Composition root of VietKeyboard.exe: the modules under native/host form one translation
 // unit in dependency order (see native/host/README.md); this file only dispatches.
 #include "host/prelude.hpp"
 #include "host/cli.hpp"

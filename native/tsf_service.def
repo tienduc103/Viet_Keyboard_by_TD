@@ -1,4 +1,4 @@
-LIBRARY "VietGPT.TSF"
+LIBRARY "VietKeyboard.TSF"
 EXPORTS
     DllCanUnloadNow
     DllGetClassObject

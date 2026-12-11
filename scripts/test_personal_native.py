@@ -8,7 +8,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from vietgpt.personal import SEAL_MAGIC, PersonalData, PersonalStore, decode_personal, encode_personal
+from viet_keyboard.personal import SEAL_MAGIC, PersonalData, PersonalStore, decode_personal, encode_personal
 
 
 def main():
@@ -17,8 +17,8 @@ def main():
     assert directory.resolve().is_relative_to((ROOT / ".cache").resolve())
     path = directory / "từ-riêng.tsv"
     store = PersonalStore(path)
-    env = dict(os.environ, VIETGPT_PERSONAL_FILE=str(path))
-    exe = Path(os.environ.get("VIETGPT_HOST", ROOT / "build/VietGPT.exe"))
+    env = dict(os.environ, VIETKB_PERSONAL_FILE=str(path))
+    exe = Path(os.environ.get("VIETKB_HOST", ROOT / "build/VietKeyboard.exe"))
     checks = 0
 
     def require(condition):
@@ -59,7 +59,7 @@ def main():
         run("--learning-off")
         require(not store.load().learning)
         processes = [subprocess.Popen([str(exe), "--protect-word", "xyz"], env=env, stdout=subprocess.PIPE),
-                     subprocess.Popen([sys.executable, "-m", "vietgpt", "personal", "protect", "abc"],
+                     subprocess.Popen([sys.executable, "-m", "viet_keyboard", "personal", "protect", "abc"],
                                       cwd=ROOT, env=env, stdout=subprocess.PIPE)]
         for process in processes:
             process.communicate(timeout=10); require(process.returncode == 0)
@@ -80,12 +80,12 @@ def main():
         run("--protect-word", "cũz")
         raw = path.read_bytes()
         require(raw.startswith(SEAL_MAGIC) and "cũz".encode() not in raw and store.load().protected == {"cũz"})
-        path.write_bytes(b"VietGPT-Personal\t99\nprivate-fixture\n")
+        path.write_bytes(b"VietKeyboard-Personal\t99\nprivate-fixture\n")
         before = path.read_bytes()
         run("--protect-word", "abc", success=False)
         require(path.read_bytes() == before)
         scenario = directory / "audit.tsv"
-        env = dict(os.environ, VIETGPT_PERSONAL_FILE=str(scenario))
+        env = dict(os.environ, VIETKB_PERSONAL_FILE=str(scenario))
         audited = PersonalStore(scenario)
         audited.update("replace", "cô", "có")
         audited.update("replace", "tool", "tôi")
@@ -102,11 +102,11 @@ def main():
         require("applied demoted=2 dropped-reviews=1" in report)
         quick = PersonalStore(directory / "quick.tsv")
         quick.update("protect", "abc")
-        env = dict(os.environ, VIETGPT_PERSONAL_FILE=str(quick.path))
+        env = dict(os.environ, VIETKB_PERSONAL_FILE=str(quick.path))
         for _ in range(3):
             run("--audit-learned", "--apply")
         require(len(list(directory.glob("quick.tsv.bak-*"))) == 3)
-        env = dict(os.environ, VIETGPT_PERSONAL_FILE=str(scenario))
+        env = dict(os.environ, VIETKB_PERSONAL_FILE=str(scenario))
         require(loaded.replacements == {"tôii": "tôi"} and loaded.protected == {"lạ"})
         require(set(loaded.reviews) == {"cô", "tool", "nguoif"} and loaded.reviews["cô"].suggestion == "có")
         backups = list(directory.glob("audit.tsv.bak-*"))
@@ -135,14 +135,14 @@ def main():
         legacy_store.update("replace", "mời", "mới")
         legacy_store.update("replace", "mowius", "mới")
         legacy_store.update("review", "bản", "bàn", context="")
-        (legacy / "windows.ini").write_text("[VietGPT]\nmethod=vni\n", encoding="utf-8")
+        (legacy / "windows.ini").write_text("[VietKeyboard]\nmethod=vni\n", encoding="utf-8")
         legacy_bytes = (legacy / "personal.tsv").read_bytes()
-        env = {key: value for key, value in os.environ.items() if key != "VIETGPT_PERSONAL_FILE"}
-        env.update(VIETGPT_STATE_DIR=str(current), VIETGPT_LEGACY_STATE_DIR=str(legacy))
+        env = {key: value for key, value in os.environ.items() if key != "VIETKB_PERSONAL_FILE"}
+        env.update(VIETKB_STATE_DIR=str(current), VIETKB_LEGACY_STATE_DIR=str(legacy))
         imported = decode_personal(run("--list-learned"))
         require(imported.replacements == {"mowius": "mới"} and imported.reviews["mời"].suggestion == "mới" and "bản" not in imported.reviews)
         require((legacy / "personal.tsv").read_bytes() == legacy_bytes)
-        require((current / "windows.ini").read_text(encoding="utf-8") == "[VietGPT]\nmethod=vni\n")
+        require((current / "windows.ini").read_text(encoding="utf-8") == "[VietKeyboard]\nmethod=vni\n")
         run("--forget-word", "mowius")
         require("mowius" not in decode_personal(run("--list-learned")).replacements)
 

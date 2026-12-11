@@ -9,12 +9,12 @@ from .personal import PersonalStore
 
 def main():
     window = tk.Tk()
-    window.title("Bàn phím VietGPT · MVP local")
+    window.title("Viet Keyboard by TD · MVP local")
     window.geometry("850x750")
     window.minsize(850, 750)
     frame = ttk.Frame(window, padding=24)
     frame.pack(fill="both", expand=True)
-    ttk.Label(frame, text="Bàn phím VietGPT", font=("Segoe UI", 22, "bold")).pack(anchor="w")
+    ttk.Label(frame, text="Viet Keyboard by TD", font=("Segoe UI", 22, "bold")).pack(anchor="w")
     ttk.Label(frame, text="Thử gõ trong cửa sổ này · dữ liệu ở trên máy · không AI").pack(anchor="w", pady=(4, 12))
     controls = ttk.Frame(frame)
     controls.pack(fill="x")
@@ -86,7 +86,7 @@ def main():
 
     def manage_personal():
         manager = tk.Toplevel(window)
-        manager.title("VietGPT · Từ điển cá nhân")
+        manager.title("Viet Keyboard by TD · Từ điển cá nhân")
         manager.geometry("760x740")
         body = ttk.Frame(manager, padding=16); body.pack(fill="both", expand=True)
         listing = tk.Listbox(body, height=4, font=("Segoe UI", 12)); listing.pack(fill="x")

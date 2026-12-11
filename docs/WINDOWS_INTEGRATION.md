@@ -1,13 +1,13 @@
-# Bộ gõ Windows — VietGPT 0.2
+# Bộ gõ Windows — Viet Keyboard by TD 0.2
 
-Ứng dụng **VietGPT.exe** chạy nền, gõ Telex/VNI vào các ô nhập Windows hỗ trợ.
+Ứng dụng **VietKeyboard.exe** chạy nền, gõ Telex/VNI vào các ô nhập Windows hỗ trợ.
 Đây là host ổn định dùng keyboard hook và SendInput. Repo có thêm TSF
 0.3-preview; bản preview chưa được cài hoặc bật mặc định trong Win+Space.
 
 ## Dùng ngay
 
-Thoát hoặc tắt bộ gõ khác, gồm UniKey, trước khi bật VietGPT. Nhấp đúp
-`Bat bo go Windows.cmd`, hoặc mở **Ban phim VietGPT** trong Start Menu sau khi
+Thoát hoặc tắt bộ gõ khác, gồm UniKey, trước khi bật Viet Keyboard by TD. Nhấp đúp
+`Bat bo go Windows.cmd`, hoặc mở **Viet Keyboard by TD** trong Start Menu sau khi
 chạy `Cai bo go Windows.cmd`. Không cần Python hoặc quyền quản trị để chạy exe.
 
 - Biểu tượng **V nền cam**: tiếng Việt đang bật; **E nền xanh lá**: English.
@@ -114,7 +114,7 @@ XArena 9.4 là ngoại lệ về quyền tiến trình: `Arena.exe` có manifest
 `requireAdministrator` và chạy integrity high (RID 12288), trong khi host
 thường chạy medium (RID 8192). Windows UIPI không cho hook quyền thường xử lý
 phím trong process quyền cao; policy vì vậy báo `safe-window=0`, `permitted=0`.
-Không nới điều kiện an toàn này. `Mo VietGPT va XArena.cmd` yêu cầu UAC, dừng
+Không nới điều kiện an toàn này. `Mo Viet Keyboard va XArena.cmd` yêu cầu UAC, dừng
 host hiện tại, mở cùng binary ở high integrity rồi mở `Arena.exe`; launcher
 kiểm tra cả Program Files và Program Files (x86). `Bat bo go XArena (Admin).cmd`
 chỉ khởi động lại bộ gõ khi XArena đã mở. Người dùng đã xác nhận
@@ -130,12 +130,12 @@ Chưa kiểm tra trực tiếp VNI/correction/undo trong Zalo.
 Công cụ giao diện gặp lỗi và Zalo crash khi đang dùng công cụ; đã dừng
 kiểm thử UI tự động, không kết luận nguyên nhân crash từ sự trùng thời điểm.
 
-Trạng thái nằm ở `%LOCALAPPDATA%\VietGPT`, dùng chung giữa mọi bản exe và hai mức quyền.
+Trạng thái nằm ở `%LOCALAPPDATA%\VietKeyboard`, dùng chung giữa mọi bản exe và hai mức quyền.
 `windows.ini` lưu bật/tắt, phương pháp, công tắc autocorrect và công tắc nhật ký.
 `personal.tsv` lưu công tắc học, cặp autocorrect đã áp dụng, token
 hoàn tác/giữ nguyên và cặp sửa
 tường minh; không lưu câu hoặc lịch sử phím. Worker ghi file ngoài hook và
-flush khi thoát bình thường. `logs\vietgpt.log` là nhật ký hoạt động chỉ có metadata,
+flush khi thoát bình thường. `logs\viet_keyboard.log` là nhật ký hoạt động chỉ có metadata,
 không chứa phím hay chữ đã gõ; xem README. Thư mục này nằm ngoài gói source.
 Xem [PERSONAL_DICTIONARY](PERSONAL_DICTIONARY.md). Thoát ứng dụng gỡ mọi hook.
 
@@ -154,22 +154,22 @@ trỏ tới exe trong repo. Không sao chép vào system32, không cài driver/s
 không sửa registry layout, không thay đổi bộ gõ mặc định của Windows.
 Giữ nguyên thư mục dự án để shortcut hoạt động.
 
-`Go loi tat Windows.cmd` thoát VietGPT và gỡ shortcut Start Menu/Startup thuộc
+`Go loi tat Windows.cmd` thoát Viet Keyboard by TD và gỡ shortcut Start Menu/Startup thuộc
 đúng exe này, giữ source và thiết lập. `Tat bo go Windows.cmd` chỉ thoát.
 Nếu UniKey đang chạy quyền quản trị, phiên Codex có thể không đóng được nó;
 dùng menu của UniKey để thoát. Ngoài launcher XArena chủ động ở trên, giữ
-VietGPT ở quyền thường để giảm phạm vi quyền và tránh xung đột.
+Viet Keyboard by TD ở quyền thường để giảm phạm vi quyền và tránh xung đột.
 
 ### TSF 0.3-preview
 
-`VietGPT.TSF.dll` là text service thử nghiệm dùng cùng UniKey engine và
+`VietKeyboard.TSF.dll` là text service thử nghiệm dùng cùng UniKey engine và
 correction native. Nó nhận phím qua `ITfKeyEventSink`, thay vùng chữ qua
 `ITfEditSession` và giữ vùng đang gõ bằng TSF composition. Vì thế mỗi ứng dụng
 không cần một cách nhập riêng nếu ứng dụng tuân thủ TSF; editor đặc biệt vẫn
 cần kiểm thử và có thể cần fallback có giới hạn.
 
 Build bằng `scripts/build_tsf.py`, smoke test bằng `scripts/test_tsf.py`.
-`Cai bo go TSF thu nghiem.cmd` hiện hộp UAC, chép DLL vào `%ProgramFiles%\VietGPT` rồi đăng ký COM/profile từ đó (`scripts/tsf_register.ps1`). Không đăng ký từ `build\`: mọi tiến trình dùng TSF, kể cả tiến trình admin, đều nạp DLL này, nên đường dẫn phải chỉ admin ghi được;
+`Cai bo go TSF thu nghiem.cmd` hiện hộp UAC, chép DLL vào `%ProgramFiles%\VietKeyboard` rồi đăng ký COM/profile từ đó (`scripts/tsf_register.ps1`). Không đăng ký từ `build\`: mọi tiến trình dùng TSF, kể cả tiến trình admin, đều nạp DLL này, nên đường dẫn phải chỉ admin ghi được;
 `Go bo go TSF thu nghiem.cmd` gỡ đăng ký. Đăng ký không tự chọn profile làm
 bộ gõ hiện hành. Preview hiện chỉ có Telex, chưa có language-bar UI, VNI,
 per-app mode, chữ ký số hoặc kiểm thử gõ thật trên Office/Chromium/Notepad++.
@@ -181,19 +181,19 @@ Không chạy đồng thời TSF preview với hook host hoặc UniKey khi kiể
 # Chạy từ thư mục repo, Zig 0.13.0 portable.
 python scripts/build_windows.py
 python scripts/build_tsf.py
-build\VietGPT.exe --self-test
+build\VietKeyboard.exe --self-test
 python scripts/test_tsf.py
-build\VietGPT.exe --benchmark-context
+build\VietKeyboard.exe --benchmark-context
 # Integration test chỉ gửi/đọc fixture trong các Edit do chính exe tạo.
 # Thoát mọi bộ gõ khác; cửa sổ test phải được foreground.
-build\VietGPT.exe --integration-test
-build\VietGPT.exe --status
-build\VietGPT.exe --inspect-focus
-build\VietGPT.exe --telex
-build\VietGPT.exe --vni
-build\VietGPT.exe --enable
-build\VietGPT.exe --disable
-build\VietGPT.exe --quit
+build\VietKeyboard.exe --integration-test
+build\VietKeyboard.exe --status
+build\VietKeyboard.exe --inspect-focus
+build\VietKeyboard.exe --telex
+build\VietKeyboard.exe --vni
+build\VietKeyboard.exe --enable
+build\VietKeyboard.exe --disable
+build\VietKeyboard.exe --quit
 ```
 
 Đóng bộ gõ trước khi build lại exe đang chạy. `generate_native_data.py` đồng

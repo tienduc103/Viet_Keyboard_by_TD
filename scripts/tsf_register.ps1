@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Registers the TSF preview from %ProgramFiles%\VietGPT, never from build\.
+# Registers the TSF preview from %ProgramFiles%\VietKeyboard, never from build\.
 # Every process that uses the text service loads this DLL, elevated ones included,
 # so the registered path must be writable only by administrators.
 param([Parameter(Mandatory = $true)][ValidateSet('install', 'uninstall')][string]$Action)
@@ -12,9 +12,9 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 }
 
 $regsvr = Join-Path $env:SystemRoot 'System32\regsvr32.exe'
-$destDir = Join-Path $env:ProgramFiles 'VietGPT'
-$dest = Join-Path $destDir 'VietGPT.TSF.dll'
-$source = Join-Path (Split-Path -Parent $PSScriptRoot) 'build\VietGPT.TSF.dll'
+$destDir = Join-Path $env:ProgramFiles 'VietKeyboard'
+$dest = Join-Path $destDir 'VietKeyboard.TSF.dll'
+$source = Join-Path (Split-Path -Parent $PSScriptRoot) 'build\VietKeyboard.TSF.dll'
 
 function Invoke-Regsvr([string[]]$arguments) {
     $quoted = $arguments | ForEach-Object { if ($_ -like '/*') { $_ } else { '"' + $_ + '"' } }

@@ -53,7 +53,7 @@ native/windows_core.hpp  Corrector::inferNovel / reviewSuggestion / suggestions(
         ├─ windows_host.cpp (hook, self-test)
         └─ tsf_service.cpp  (novelInference=false, không đổi)
 
-native/candidate_tool.cpp ─► build/vietgpt_candidates.exe
+native/candidate_tool.cpp ─► build/viet_keyboard_candidates.exe
   --verify : so tuyến tính cũ với chỉ mục trên bộ đầu vào lớn
   --bench  : đo độ trễ và bộ nhớ, từ điển thật và từ điển tổng hợp
 ```
@@ -93,7 +93,7 @@ native/candidate_tool.cpp ─► build/vietgpt_candidates.exe
 | `native/windows_core.hpp` | `inferNovel`/`reviewSuggestion` gọi chỉ mục; thêm `Corrector::suggestions(word, k)` |
 | `native/candidate_tool.cpp` | Oracle tuyến tính cũ, `--verify` và `--bench` |
 | `scripts/candidate_corpus.py` | 19.084 âm tiết hợp lệ (17.903 có dấu), 64.118 truy vấn dạng gõ sai |
-| `scripts/build_candidate_tool.py` | Build `build/vietgpt_candidates.exe` |
+| `scripts/build_candidate_tool.py` | Build `build/viet_keyboard_candidates.exe` |
 
 Bằng chứng (30/11/2026, cùng máy, `-O2`):
 
@@ -119,7 +119,7 @@ Nhanh hơn 12–65 lần nhưng **chưa đạt** ngân sách (p99 < 50 µs, < 8 
 | R4 | Trung bình | `unordered_map<wstring, vector>` tốn 13,9 MB vì mỗi node một cấp phát | `index_working_set_kib` | Mảng phẳng: băm 32-bit đã sắp xếp + offset + id; va chạm băm chỉ thêm ứng viên, vẫn được kiểm tra lại |
 | R5 | Trung bình | Mỗi truy vấn tạo khoảng 30 `wstring` biến thể, rồi sort và unique danh sách id | Đọc code | Băm biến thể không cấp phát; khử trùng bằng tem epoch, không sort, vì quyết định không phụ thuộc thứ tự |
 | R6 | Trung bình | Khóa Telex luôn phải trùng chữ đầu (`keys[0]==word[0]`) nhưng chỉ mục không tận dụng | Phân vùng theo chữ đầu: posting max 271 → 92 | Băm chữ đầu cùng biến thể của phần đuôi |
-| R7 | Thấp, có sẵn | Python `candidates()` cắt `sorted(pool)[:256]` theo **thứ tự chữ cái trước khi xếp hạng**. Với từ điển lớn, ứng viên tốt nhất có thể bị bỏ | Đọc `vietgpt/correction.py` | Xếp hạng toàn bộ rồi mới cắt top 3 |
+| R7 | Thấp, có sẵn | Python `candidates()` cắt `sorted(pool)[:256]` theo **thứ tự chữ cái trước khi xếp hạng**. Với từ điển lớn, ứng viên tốt nhất có thể bị bỏ | Đọc `viet_keyboard/correction.py` | Xếp hạng toàn bộ rồi mới cắt top 3 |
 | R8 | Thấp, có sẵn | Python và native xếp gợi ý có dấu khác nhau: Python dùng mọi từ và xét `-frequency`, native chỉ dùng từ có tần suất ≥ 80 và xét theo chữ | Đọc code | Ghi lại, chưa đổi vì đây là quyết định sản phẩm |
 | R9 | Thấp | `suggestions(k)` chưa có test trong host; công cụ `--verify` chưa nằm trong `Kiem tra.cmd` | | Thêm check self-test và `scripts/test_candidates.py` |
 
@@ -234,5 +234,5 @@ master `16fa31e`, sau khi host đã tách thành `native/host/*.hpp` (người t
 - Phím thật (người dùng duyệt D-04, 15:06–15:07, exe của nhánh SHA256 `2917e22ed2c5ff46…`):
   `test_integration.py` **32 ca** + học **17** + restart **2**, có đi qua nhánh review trì hoãn vì
   harness chạy `runHost`; `test_personal_focus.py` **6** check. Host của người dùng thoát khoảng 30 giây
-  rồi mở lại bằng `build\VietGPT.exe` cũ ở repo chính, `running enabled telex autocorrect hook-ready learning-on`.
+  rồi mở lại bằng `build\VietKeyboard.exe` cũ ở repo chính, `running enabled telex autocorrect hook-ready learning-on`.
 - **Chưa xác minh:** gõ thử trong ứng dụng thật (Zalo, Chrome, Word); CMake/MSVC chưa build.

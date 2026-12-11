@@ -12,5 +12,5 @@ Telex test fixture data: Copyright 2021 CSSlayer <wengxt@gmail.com>,
 GPL-2.0-or-later, extracted from upstream test/testunikey.cpp at the same commit.
 
 Python/Tk and the compiler are external build/runtime tools, not copied into
-this repository. Original VietGPT code and manually authored dictionary/rules:
+this repository. Original Viet Keyboard by TD code and manually authored dictionary/rules:
 GPL-2.0-or-later.

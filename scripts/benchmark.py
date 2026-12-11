@@ -10,9 +10,9 @@ from time import perf_counter_ns
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from vietgpt.correction import Corrector
-from vietgpt.engine import Engine
-from vietgpt.session import TypingSession
+from viet_keyboard.correction import Corrector
+from viet_keyboard.engine import Engine
+from viet_keyboard.session import TypingSession
 
 
 def stats(samples):
@@ -74,7 +74,7 @@ def main():
               "contextual_correction": stats(contextual),
               "short_paragraph": stats(sessions),
               "scope": "Warm microbenchmark; excludes DLL loading, index construction, UI debounce/rendering and cross-app input."}
-    native = ROOT / "build" / "VietGPT.exe"
+    native = ROOT / "build" / "VietKeyboard.exe"
     if sys.platform == "win32" and native.is_file():
         result["native_contextual_correction"] = json.loads(subprocess.check_output(
             [str(native), "--benchmark-context"], encoding="utf-8"))

@@ -14,7 +14,7 @@ if not zig:
     raise SystemExit('Set ZIG_EXE to a Zig 0.13.0 executable.')
 env = build_env()
 # The running host locks its exe; VG_HOST_OUTPUT builds a test copy next to it.
-output = Path(os.environ.get('VG_HOST_OUTPUT', ROOT / 'build/VietGPT.exe'))
+output = Path(os.environ.get('VG_HOST_OUTPUT', ROOT / 'build/VietKeyboard.exe'))
 output.parent.mkdir(exist_ok=True)
 # windows_host.cpp includes native/host/*.hpp: one translation unit for the host.
 sources = [ROOT / 'native/windows_host.cpp'] + UNIKEY_SOURCES

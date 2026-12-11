@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
-namespace vietgpt {
+namespace viet_keyboard {
 // MSAA constants from Oleacc.h. Keep the portable policy free of COM types.
 constexpr unsigned long LegacyGroupingRole = 20;
 constexpr unsigned long LegacyFocused = 0x4, LegacyFocusable = 0x100000;

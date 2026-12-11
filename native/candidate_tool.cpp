@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Differential test and benchmark for native/candidate_index.hpp.
-//   vietgpt_candidates.exe --verify QUERIES [ENTRIES.tsv]
-//   vietgpt_candidates.exe --bench  QUERIES [ENTRIES.tsv]
+//   viet_keyboard_candidates.exe --verify QUERIES [ENTRIES.tsv]
+//   viet_keyboard_candidates.exe --bench  QUERIES [ENTRIES.tsv]
 // Without ENTRIES the built-in vgdata::novelCandidates table is used.
 // The linear functions below are the pre-index host code, kept as the oracle.
 #include "candidate_index.hpp"
@@ -11,7 +11,7 @@
 #include <fstream>
 #include <sstream>
 
-using namespace vietgpt;
+using namespace viet_keyboard;
 
 namespace {
 std::wstring fromUtf8(const std::string& text) {

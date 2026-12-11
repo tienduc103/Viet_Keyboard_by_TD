@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// VietGPT adapter. The vendored UniKey files remain unmodified.
+// Viet Keyboard by TD adapter. The vendored UniKey files remain unmodified.
 #include "ukengine.h"
 #include <memory>
 #include <mutex>

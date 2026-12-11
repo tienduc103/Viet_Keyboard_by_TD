@@ -1,4 +1,4 @@
-# Yêu cầu sản phẩm — Bàn phím VietGPT
+# Yêu cầu sản phẩm — Viet Keyboard by TD
 
 Ngày khởi tạo: 06/10/2026 (Asia/Saigon). Chủ dự án: người dùng cuộc trò chuyện.
 Tham chiếu: “Phần mềm sửa lỗi bàn phím”, conversation
@@ -12,7 +12,7 @@ Bắt đầu bằng MVP dùng cá nhân, toàn bộ xử lý local, không AI.
 
 ## Yêu cầu đã chốt
 
-- Project mới tên **Bàn phím VietGPT**.
+- Project mới tên **Viet Keyboard by TD**.
 - Build được engine gõ Telex/VNI thật; không thay bằng bộ gõ giả lập quy tắc.
 - Pipeline: phím → UniKey → phát hiện lỗi → autocorrect → văn bản.
 - Sửa các ví dụ `ngừoi→người`, `đươc→được`, `tôii→tôi`; `khongg→không`
@@ -98,7 +98,7 @@ câu/phím/app/thời điểm và không biến rule phụ thuộc ngữ cảnh 
 
 Ngày 07/10/2026, người dùng yêu cầu một bảng từ nghi ngờ có ngữ cảnh để duyệt
 thủ công và học nhanh hơn. Hàng chờ phải local, chỉ nhận token có gợi ý, giữ
-tối đa 3 token trái do VietGPT tự gõ và không đọc surrounding text của app.
+tối đa 3 token trái do Viet Keyboard by TD tự gõ và không đọc surrounding text của app.
 Người dùng có thể sửa target rồi cho phép học, giữ nguyên hoặc bỏ hàng; chỉ
 phê duyệt mới tạo cặp sửa vô điều kiện. Không lưu toàn câu/app/thời điểm/clipboard.
 

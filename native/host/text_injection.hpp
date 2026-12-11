@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // SendInput output of the Unicode delta, and the fail-safe when Windows rejects it.
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #include "tray.hpp"
@@ -12,7 +12,7 @@ void failInjection() {
 }
 void failInput() {
     enabled = false; failed = true; composition.reset(); updateTray();
-    showTrayWarning(L"VietGPT đã tạm tắt",
+    showTrayWarning(L"Viet Keyboard by TD đã tạm tắt",
                     L"Windows không nhận đủ phím thay thế. Bật lại bằng Ctrl+Shift+Space nếu ô nhập hỗ trợ.");
 }
 

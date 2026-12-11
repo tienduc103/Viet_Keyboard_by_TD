@@ -1,4 +1,4 @@
-"""Generate inputs for `vietgpt_candidates.exe --verify/--bench` (docs/CANDIDATE_ENGINE.md).
+"""Generate inputs for `viet_keyboard_candidates.exe --verify/--bench` (docs/CANDIDATE_ENGINE.md).
 
 `syllables.tsv` is every well-formed syllable from data/phonotactics.json with its
 canonical Telex keys and a deterministic pseudo frequency. It is a scale fixture,
@@ -16,8 +16,8 @@ import unicodedata
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from vietgpt.syllable import ONSETS, QU_RHYMES, RHYMES, TONE_ROWS, is_syllable
-from vietgpt.telex_inference import canonical_telex
+from viet_keyboard.syllable import ONSETS, QU_RHYMES, RHYMES, TONE_ROWS, is_syllable
+from viet_keyboard.telex_inference import canonical_telex
 
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
 TONED = {row[0]: row for row in TONE_ROWS}

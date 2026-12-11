@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Common includes for every host module (Unicode Win32, core engine, policy, store, log).
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #define UNICODE
@@ -22,4 +22,4 @@
 #include <cstdio>
 #include <sstream>
 
-using namespace vietgpt;
+using namespace viet_keyboard;

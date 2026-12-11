@@ -4,9 +4,9 @@ import unittest
 import unicodedata
 from unittest.mock import patch
 
-from vietgpt.context import ContextRule, MAX_LEFT_WORDS, load_context_rules
-from vietgpt.correction import Corrector
-from vietgpt.session import TypingSession
+from viet_keyboard.context import ContextRule, MAX_LEFT_WORDS, load_context_rules
+from viet_keyboard.correction import Corrector
+from viet_keyboard.session import TypingSession
 
 CASES = json.loads((Path(__file__).parent / "context_cases.json").read_text(encoding="utf-8"))
 

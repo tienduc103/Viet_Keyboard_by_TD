@@ -1,3 +1,3 @@
 @echo off
-"%~dp0build\VietGPT.exe" --install
+"%~dp0build\VietKeyboard.exe" --install
 if errorlevel 1 pause

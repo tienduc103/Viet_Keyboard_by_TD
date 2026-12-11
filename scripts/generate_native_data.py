@@ -5,9 +5,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from vietgpt.context import MAX_LEFT_WORDS, load_context_rules
-from vietgpt.syllable import TONE_ROWS
-from vietgpt.telex_inference import canonical_telex
+from viet_keyboard.context import MAX_LEFT_WORDS, load_context_rules
+from viet_keyboard.syllable import TONE_ROWS
+from viet_keyboard.telex_inference import canonical_telex
 
 
 def literal(value):

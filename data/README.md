@@ -6,8 +6,8 @@ Trọng số là giá trị ưu tiên thủ công, không phải tần suất t�
 tiếng Anh chỉ là ngoại lệ minh họa; mọi từ Latin chưa biết cũng được giữ nguyên
 ở lớp autocorrect, trừ typo có trong allowlist và khớp ngữ cảnh đã khai báo.
 Ngoại lệ trong phiên dùng `--protect` hoặc `Corrector.protect()`. Lựa chọn
-lâu dài dùng tray/manager, `VietGPT.exe --protect-word`, `--learn` hoặc CLI
-`personal` của Python. File riêng ở `%LOCALAPPDATA%\VietGPT\personal.tsv` không sửa
+lâu dài dùng tray/manager, `VietKeyboard.exe --protect-word`, `--learn` hoặc CLI
+`personal` của Python. File riêng ở `%LOCALAPPDATA%\VietKeyboard\personal.tsv` không sửa
 các JSON phân phối và không vào ZIP; xem `docs/PERSONAL_DICTIONARY.md`.
 
 `phonotactics.json` liệt kê âm đầu và vần tiếng Việt, do dự án soạn theo quy tắc chính

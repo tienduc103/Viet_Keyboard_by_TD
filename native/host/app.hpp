@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Resident host lifecycle: single instance, startup in a fixed order, message loop, shutdown.
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #include "launch.hpp"
@@ -13,14 +13,14 @@ namespace {
 // single wWinMain did. Steps run on the UI thread that later owns the hooks.
 
 std::optional<int> acquireHostMutex(const std::wstring& argument, HANDLE& mutex) {
-    mutex = CreateMutexW(nullptr, TRUE, L"Local\\VietGPT.Windows.Input.0.2");
+    mutex = CreateMutexW(nullptr, TRUE, L"Local\\VietKeyboard.Windows.Input.0.2");
     const DWORD mutexError = GetLastError();
     if (!mutex && mutexError == ERROR_ACCESS_DENIED) {
         // A host started as administrator owns the mutex. Without this check the second
         // process ran on and failed later with a misleading "hotkey in use" message.
-        constexpr wchar_t message[] = L"VietGPT đang chạy với quyền quản trị (thường do launcher XArena).\nThoát bản đó bằng Ctrl+Shift+F12 rồi mở lại nếu muốn chạy quyền thường.";
+        constexpr wchar_t message[] = L"Viet Keyboard by TD đang chạy với quyền quản trị (thường do launcher XArena).\nThoát bản đó bằng Ctrl+Shift+F12 rồi mở lại nếu muốn chạy quyền thường.";
         if (argument.empty() || argument == L"--playground" || argument == L"--personal-dictionary")
-            MessageBoxW(nullptr, message, L"Bàn phím VietGPT", MB_ICONINFORMATION);
+            MessageBoxW(nullptr, message, L"Viet Keyboard by TD", MB_ICONINFORMATION);
         else output("already-running-elevated\n");
         return 4;
     }
@@ -45,7 +45,7 @@ std::optional<int> selectRunMode(const LaunchContext& launch) {
         wchar_t absolute[32768]{}, cache[32768]{};
         GetFullPathNameW(personalPath.c_str(), 32768, absolute, nullptr);
         GetFullPathNameW((moduleDirectory() + L"\\..\\.cache\\").c_str(), 32768, cache, nullptr);
-        if (!launch.personalOverride || lower(absolute).find(lower(cache)) != 0) { output("Personal harness requires a VIETGPT_PERSONAL_FILE inside repo .cache\n"); return 31; }
+        if (!launch.personalOverride || lower(absolute).find(lower(cache)) != 0) { output("Personal harness requires a VIETKB_PERSONAL_FILE inside repo .cache\n"); return 31; }
         personalPath = absolute;
     }
     return std::nullopt;
@@ -62,8 +62,8 @@ LegacyImport prepareStateDirectory(const LaunchContext& launch) {
 void startActivityLog(const LaunchContext& launch) {
     // Tests log only into a directory they own, so they cannot mix with the user's log.
     const bool loggingAllowed = !elevatedHost &&
-        (testOnly ? !overrideValue(L"VIETGPT_STATE_DIR").empty()
-                  : GetPrivateProfileIntW(L"VietGPT", L"logging", 1, settingsFile.c_str()) != 0);
+        (testOnly ? !overrideValue(L"VIETKB_STATE_DIR").empty()
+                  : settingInt(L"logging", 1) != 0);
     if (loggingAllowed) {
         activityLog.start(launch.logDirectory);
         installCrashLog(activityLog.path());
@@ -110,7 +110,7 @@ std::optional<int> registerWindowClasses() {
     return std::nullopt;
 }
 std::optional<int> createHostWindow() {
-    hostWindow = CreateWindowExW(WS_EX_TOOLWINDOW, HostClass, L"Bàn phím VietGPT", WS_POPUP, 0,0,0,0, nullptr,nullptr,instance,nullptr);
+    hostWindow = CreateWindowExW(WS_EX_TOOLWINDOW, HostClass, L"Viet Keyboard by TD", WS_POPUP, 0,0,0,0, nullptr,nullptr,instance,nullptr);
     if (!hostWindow) { output("CreateWindow failed: " + std::to_string(GetLastError()) + "\n"); return 13; }
     // UIPI otherwise blocks these for a host started as administrator: status and quit from a
     // normal-privilege CLI, and the taskbar's request to re-add the icon after Explorer restarts.
@@ -124,7 +124,7 @@ void createTrayIcon() {
     englishIcon = makeIcon(L'E', RGB(46,125,50));
     tray.cbSize = sizeof(tray); tray.hWnd = hostWindow; tray.uID = 1;
     tray.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; tray.uCallbackMessage = TrayMessage;
-    tray.hIcon = vietnameseIcon; wcscpy_s(tray.szTip, L"Bàn phím VietGPT");
+    tray.hIcon = vietnameseIcon; wcscpy_s(tray.szTip, L"Viet Keyboard by TD");
     Shell_NotifyIconW(NIM_ADD, &tray); updateTray();
 }
 void startPersonalWorker() {
@@ -142,7 +142,7 @@ std::optional<int> installHooks() {
         activityLog.write("ERROR", "hook.install_failed error=" + std::to_string(GetLastError()));
         activityLog.stop();
         Shell_NotifyIconW(NIM_DELETE, &tray);
-        MessageBoxW(nullptr, L"Không khởi tạo được hook Windows. VietGPT sẽ thoát.", L"Bàn phím VietGPT", MB_ICONERROR); return 2;
+        MessageBoxW(nullptr, L"Không khởi tạo được hook Windows. Viet Keyboard by TD sẽ thoát.", L"Viet Keyboard by TD", MB_ICONERROR); return 2;
     }
     return std::nullopt;
 }
@@ -151,8 +151,8 @@ void registerHotkeys() {
         !RegisterHotKey(hostWindow, QuitHotkey, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, VK_F12)) {
         // Typing still works and the tray menu still toggles, so this is not worth quitting for.
         activityLog.write("ERROR", "hotkey.register_failed error=" + std::to_string(GetLastError()));
-        showTrayWarning(L"VietGPT: phím tắt đang bị chiếm",
-                        L"Ứng dụng khác đang dùng phím tắt của VietGPT. Bộ gõ vẫn chạy; bật/tắt bằng menu ở khay hệ thống.");
+        showTrayWarning(L"Viet Keyboard by TD: phím tắt đang bị chiếm",
+                        L"Ứng dụng khác đang dùng phím tắt của Viet Keyboard by TD. Bộ gõ vẫn chạy; bật/tắt bằng menu ở khay hệ thống.");
     }
 }
 // Without it the worker simply keeps its idle poll while locked.

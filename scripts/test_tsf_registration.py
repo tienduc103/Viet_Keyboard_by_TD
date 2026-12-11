@@ -5,7 +5,7 @@ import os
 import winreg
 
 ROOT = Path(__file__).resolve().parents[1]
-path = Path(os.environ.get("VIETGPT_TSF", ROOT / "build/VietGPT.TSF.dll")).resolve()
+path = Path(os.environ.get("VIETKB_TSF", ROOT / "build/VietKeyboard.TSF.dll")).resolve()
 CLSID = "{6F5E8D68-E62A-45BE-9970-51D4C7EFA43B}"
 key = rf"Software\Classes\CLSID\{CLSID}"
 dll = ctypes.WinDLL(str(path))

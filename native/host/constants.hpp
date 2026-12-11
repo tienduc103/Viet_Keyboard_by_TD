@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Window classes, private messages, timing budgets and menu command IDs.
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #include "prelude.hpp"
 
 namespace {
-constexpr wchar_t HostClass[] = L"VietGPT.Windows.Host";
-constexpr wchar_t TestClass[] = L"VietGPT.Windows.TestInput";
-constexpr wchar_t PersonalClass[] = L"VietGPT.Windows.Personal";
+constexpr wchar_t HostClass[] = L"VietKeyboard.Windows.Host";
+constexpr wchar_t TestClass[] = L"VietKeyboard.Windows.TestInput";
+constexpr wchar_t PersonalClass[] = L"VietKeyboard.Windows.Personal";
 constexpr UINT TrayMessage = WM_APP + 1, StatusMessage = WM_APP + 2;
 constexpr UINT PersonalFlush = WM_APP + 3, PersonalUpdated = WM_APP + 4, PersonalReload = WM_APP + 5;
 constexpr UINT IntegrationStart = WM_APP + 6;

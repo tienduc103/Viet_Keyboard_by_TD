@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Personal dictionary manager window.
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #include "state.hpp"
@@ -182,7 +182,7 @@ LRESULT CALLBACK personalProcedure(HWND window, UINT message, WPARAM wparam, LPA
     return DefWindowProcW(window, message, wparam, lparam);
 }
 void openPersonalWindow() {
-    if (!personalWindow) personalWindow = CreateWindowExW(0, PersonalClass, L"VietGPT — Từ điển cá nhân", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+    if (!personalWindow) personalWindow = CreateWindowExW(0, PersonalClass, L"Viet Keyboard by TD — Từ điển cá nhân", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
         0, 0, 790, 690, nullptr, nullptr, instance, nullptr);
     centerPersonalWindow();
     refreshPersonalWindow(); ShowWindow(personalWindow, SW_SHOW); ShowWindow(personalWindow, SW_RESTORE); SetForegroundWindow(personalWindow); SetFocus(personalSource);

@@ -36,7 +36,7 @@ charset dùng chung. Define `UNIKEYHOOK` cho các declaration export và undef
   pattern.*, vnconv.h.
 - LGPL-2.0-or-later: inputproc.*, mactab.*, ukengine.*, vnlexi.h.
 - Các fixture lấy từ `test/testunikey.cpp`: GPL-2.0-or-later, CSSlayer (2021).
-- Phần VietGPT mới và dữ liệu soạn riêng: GPL-2.0-or-later.
+- Phần Viet Keyboard by TD mới và dữ liệu soạn riêng: GPL-2.0-or-later.
 
 Không suy luận “toàn bộ core là LGPL” từ header ukengine: converter/charset
 được link vào DLL có GPL. Sản phẩm tổng hợp này chọn GPL-2.0-or-later. Bản đầy

@@ -4,7 +4,7 @@ import ctypes
 import os
 
 ROOT = Path(__file__).resolve().parents[1]
-path = Path(os.environ.get("VIETGPT_TSF", ROOT / "build/VietGPT.TSF.dll"))
+path = Path(os.environ.get("VIETKB_TSF", ROOT / "build/VietKeyboard.TSF.dll"))
 if not path.is_file():
     raise SystemExit("Build TSF first: scripts\\python.cmd scripts/build_tsf.py")
 dll = ctypes.WinDLL(str(path.resolve()))

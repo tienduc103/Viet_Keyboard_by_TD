@@ -89,12 +89,12 @@ kéo dài hàng tháng.
 
 ## Người dùng — yêu cầu thực hiện trong chat gốc
 
-“có, thực hiện ngay. chuyển đoạn chat này sang Codex, tạo Project mới với tên: Bàn phím VietGPT”
+“có, thực hiện ngay. chuyển đoạn chat này sang Codex, tạo Project mới với tên: Viet Keyboard by TD”
 
 ## Yêu cầu bàn giao hiện tại
 
 “Continuing from Phần mềm sửa lỗi bàn phím: Tạo một project mới tên ‘Bàn phím
-VietGPT’. Mục tiêu: phát triển bộ gõ tiếng Việt cho Windows theo hướng
+Viet Keyboard by TD’. Mục tiêu: phát triển bộ gõ tiếng Việt cho Windows theo hướng
 fork/tận dụng UniKey engine (nếu giấy phép và source phù hợp), bổ sung
 autocorrect tiếng Việt gần trải nghiệm Gboard. Bắt đầu bằng MVP local, không
 AI: build được engine gõ Telex/VNI, thêm lớp autocorrect cho các lỗi phổ biến

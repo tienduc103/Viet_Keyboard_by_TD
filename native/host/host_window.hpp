@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Hidden host window: tray menu, commands, personal worker results, timers, session events.
-// Part of the VietGPT.exe translation unit: include only from windows_host.cpp,
+// Part of the VietKeyboard.exe translation unit: include only from windows_host.cpp,
 // directly or through another native/host header. See native/host/README.md.
 #pragma once
 #include "integration_harness.hpp"
@@ -106,7 +106,7 @@ LRESULT CALLBACK hostProcedure(HWND window, UINT message, WPARAM wparam, LPARAM 
                     lastPersonalLogError = result.error;
                     activityLog.write("ERROR", "personal.error message=\"" + result.error + "\"");
                 }
-                tray.uFlags = NIF_INFO; wcscpy_s(tray.szInfoTitle, L"Từ điển cá nhân VietGPT");
+                tray.uFlags = NIF_INFO; wcscpy_s(tray.szInfoTitle, L"Từ điển cá nhân Viet Keyboard by TD");
                 wcscpy_s(tray.szInfo, L"Lựa chọn chưa được lưu. Mở Từ điển cá nhân để xem lỗi; file cũ được giữ.");
                 tray.dwInfoFlags = NIIF_WARNING; Shell_NotifyIconW(NIM_MODIFY, &tray); tray.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
             }

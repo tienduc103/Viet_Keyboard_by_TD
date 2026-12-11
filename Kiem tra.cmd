@@ -5,7 +5,7 @@ call scripts\python.cmd scripts\verify_vendor.py
 if errorlevel 1 goto failed
 call scripts\python.cmd -m unittest discover -s tests -v
 if errorlevel 1 goto failed
-build\VietGPT.exe --self-test
+build\VietKeyboard.exe --self-test
 if errorlevel 1 goto failed
 call scripts\python.cmd scripts\test_tsf.py
 if errorlevel 1 goto failed

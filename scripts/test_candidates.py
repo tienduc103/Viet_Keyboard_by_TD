@@ -1,6 +1,6 @@
 """Differential test of the native candidate index against the linear oracle.
 
-Runs build/vietgpt_candidates.exe --verify on the shipped table and on every
+Runs build/viet_keyboard_candidates.exe --verify on the shipped table and on every
 well-formed syllable (docs/CANDIDATE_ENGINE.md). The syllable run checks every
 eighth query unless `--full` is given. Build the tool first with
 scripts/build_candidate_tool.py.
@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOL = ROOT / "build" / "vietgpt_candidates.exe"
+TOOL = ROOT / "build" / "viet_keyboard_candidates.exe"
 OUT = ROOT / ".cache" / "candidates"
 
 

@@ -7,10 +7,10 @@ import unittest
 from unittest.mock import patch
 import uuid
 
-from vietgpt.correction import Corrector
-from vietgpt.personal import (PersonalData, PersonalReview, PersonalStore, SEAL_MAGIC, decode_personal,
+from viet_keyboard.correction import Corrector
+from viet_keyboard.personal import (PersonalData, PersonalReview, PersonalStore, SEAL_MAGIC, decode_personal,
                               encode_personal, unseal_personal)
-from vietgpt.session import TypingSession
+from viet_keyboard.session import TypingSession
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -104,7 +104,7 @@ class PersonalTests(unittest.TestCase):
 
     def test_unchanged_mutation_does_not_rewrite_the_file(self):
         self.store.update("review", "nguoif", "người", context="tôi")
-        with patch("vietgpt.personal.os.replace", side_effect=AssertionError("rewrite")):
+        with patch("viet_keyboard.personal.os.replace", side_effect=AssertionError("rewrite")):
             self.store.update("review", "nguoif", "người", context="tôi")
             self.store.update("ensure")
             self.store.update("forget", "khoongcos")
@@ -161,8 +161,8 @@ class PersonalTests(unittest.TestCase):
 
     def test_custom_rule_survives_fresh_process(self):
         self.store.update("replace", "bizt", "biết")
-        env = dict(os.environ, VIETGPT_PERSONAL_FILE=str(self.store.path))
-        text = subprocess.check_output([os.sys.executable, "-m", "vietgpt", "compose", "bizt "],
+        env = dict(os.environ, VIETKB_PERSONAL_FILE=str(self.store.path))
+        text = subprocess.check_output([os.sys.executable, "-m", "viet_keyboard", "compose", "bizt "],
                                        cwd=ROOT, env=env).decode("utf-8").strip()
         self.assertEqual(text, "biết")
 
@@ -208,7 +208,7 @@ class PersonalTests(unittest.TestCase):
         self.store.update("replace", "nguoif", "người")
         raw = self.store.path.read_bytes()
         self.assertTrue(raw.startswith(SEAL_MAGIC))
-        for secret in ("tôii", "nguoif", "người", "VietGPT-Personal\t1"):
+        for secret in ("tôii", "nguoif", "người", "VietKeyboard-Personal\t1"):
             self.assertNotIn(secret.encode("utf-8"), raw)
         self.assertEqual(self.store.load().protected, {"tôii"})
 
@@ -217,6 +217,18 @@ class PersonalTests(unittest.TestCase):
         self.store.path.write_bytes(plain)
         self.assertEqual(self.store.load().protected, {"tôii"})
         self.store.update("ensure")  # No change in content, but the plain file is re-saved sealed.
+        raw = self.store.path.read_bytes()
+        self.assertTrue(raw.startswith(SEAL_MAGIC))
+        self.assertEqual(unseal_personal(raw), plain)
+
+    def test_pre_rename_sealed_file_is_read_then_resaved(self):
+        from viet_keyboard import personal
+        plain = encode_personal(PersonalData(protected={"tôii"}))
+        legacy_plain = plain.replace(personal.HEADER.encode(), personal.LEGACY_HEADER.encode(), 1)
+        self.assertNotEqual(legacy_plain, plain)
+        self.store.path.write_bytes(personal.LEGACY_SEAL_MAGIC + personal._dpapi(legacy_plain, True))
+        self.assertEqual(self.store.load().protected, {"tôii"})
+        self.store.update("ensure")  # Same content, re-saved with the current names.
         raw = self.store.path.read_bytes()
         self.assertTrue(raw.startswith(SEAL_MAGIC))
         self.assertEqual(unseal_personal(raw), plain)
@@ -234,7 +246,7 @@ class PersonalTests(unittest.TestCase):
     def test_failed_atomic_replace_preserves_previous_file(self):
         self.store.update("protect", "tôii")
         before = self.store.path.read_bytes()
-        with patch("vietgpt.personal.os.replace", side_effect=OSError("fixture disk failure")):
+        with patch("viet_keyboard.personal.os.replace", side_effect=OSError("fixture disk failure")):
             with self.assertRaises(OSError):
                 self.store.update("protect", "đươc")
         self.assertEqual(self.store.path.read_bytes(), before)

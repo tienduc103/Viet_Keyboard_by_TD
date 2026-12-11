@@ -69,10 +69,14 @@ chọn đã lưu vẫn áp dụng. Muốn bỏ một mục, dùng **Xóa mục c
 
 ## File lưu và phạm vi dữ liệu
 
-File mặc định là **`%LOCALAPPDATA%\VietGPT\personal.tsv`**, dùng chung giữa mọi bản exe
+File mặc định là **`%LOCALAPPDATA%\VietKeyboard\personal.tsv`**, dùng chung giữa mọi bản exe
 và cả hai mức quyền; trước đây mỗi bản exe có một `state/` riêng nên dữ liệu bị lệch nhau.
-Lần chạy đầu tự nhập từ `state/` cạnh exe, kiểm toán rồi tạo file mới; file cũ giữ nguyên.
-`VIETGPT_STATE_DIR` đổi cả thư mục, `VIETGPT_PERSONAL_FILE` chỉ đổi file này.
+Lần chạy đầu tự nhập từ `%LOCALAPPDATA%\VietGPT` (thư mục của tên cũ VietGPT; chỉ khi không đặt
+`VIETKB_STATE_DIR`), nếu không có thì từ `state/` cạnh exe, kiểm toán rồi tạo file mới; file cũ giữ nguyên.
+File ghi trước khi đổi tên (dòng đầu `VietGPT-Personal\t1` hoặc `VietGPT-Personal-DPAPI\t1`) vẫn đọc được
+và được lưu lại với tên mới; entropy DPAPI giữ nguyên chuỗi cũ để giải mã được. `windows.ini` cũ có mục
+`[VietGPT]` vẫn được đọc; lần lưu sau ghi vào `[VietKeyboard]`.
+`VIETKB_STATE_DIR` đổi cả thư mục, `VIETKB_PERSONAL_FILE` chỉ đổi file này.
 Host tạo file khi chạy; Python tạo khi có lựa chọn cần lưu. UTF-8, văn bản
 thuần, tối đa 1.024 mục và 128 KiB; mỗi từ 1–32 chữ cái Unicode BMP, chuẩn
 hóa NFC, không có khoảng trắng/số/ký hiệu. Source và từ giữ nguyên dùng
@@ -101,7 +105,7 @@ vừa chuyển về hàng chờ chưa duyệt sẽ bị xóa như hàng nhiễu 
 Ví dụ định dạng (ký hiệu phân tách thật là tab):
 
 ```text
-VietGPT-Personal	1
+VietKeyboard-Personal	1
 learning	1
 protect	tôii
 replace	bizt	biết
@@ -140,23 +144,23 @@ nếu đầy, trạng thái quản lý báo lựa chọn chưa được lưu. Sa
 Chạy từ thư mục dự án:
 
 ```powershell
-.\build\VietGPT.exe --personal-dictionary | Out-String
-.\build\VietGPT.exe --learn "bizt" "biết" | Out-String
-.\build\VietGPT.exe --protect-word "tôii" | Out-String
-.\build\VietGPT.exe --list-learned | Out-String
-.\build\VietGPT.exe --forget-word "bizt" | Out-String
-.\build\VietGPT.exe --learning-off | Out-String
-.\build\VietGPT.exe --learning-on | Out-String
+.\build\VietKeyboard.exe --personal-dictionary | Out-String
+.\build\VietKeyboard.exe --learn "bizt" "biết" | Out-String
+.\build\VietKeyboard.exe --protect-word "tôii" | Out-String
+.\build\VietKeyboard.exe --list-learned | Out-String
+.\build\VietKeyboard.exe --forget-word "bizt" | Out-String
+.\build\VietKeyboard.exe --learning-off | Out-String
+.\build\VietKeyboard.exe --learning-on | Out-String
 
-.\scripts\python.cmd -m vietgpt personal learn "bizt" "biết"
-.\scripts\python.cmd -m vietgpt personal protect "tôii"
-.\scripts\python.cmd -m vietgpt personal list
-.\scripts\python.cmd -m vietgpt personal forget "bizt"
-.\scripts\python.cmd -m vietgpt personal learning off
+.\scripts\python.cmd -m viet_keyboard personal learn "bizt" "biết"
+.\scripts\python.cmd -m viet_keyboard personal protect "tôii"
+.\scripts\python.cmd -m viet_keyboard personal list
+.\scripts\python.cmd -m viet_keyboard personal forget "bizt"
+.\scripts\python.cmd -m viet_keyboard personal learning off
 ```
 
 CLI quản lý file dùng được khi host không chạy. `--status` thêm `learning-on`
-hoặc `learning-off`. `VIETGPT_PERSONAL_FILE` chọn file khác cho các process
+hoặc `learning-off`. `VIETKB_PERSONAL_FILE` chọn file khác cho các process
 được khởi chạy với biến môi trường đó; không đổi file của host đã chạy.
 
 `Kiem tra.cmd` gồm 17 tests Python về personal store, script native/Python

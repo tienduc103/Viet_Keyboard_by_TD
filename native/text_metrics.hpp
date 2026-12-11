@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace vietgpt {
+namespace viet_keyboard {
 inline std::wstring normalize(const std::wstring& word) {
     if (word.empty()) return word;
     int size = NormalizeString(NormalizationC, word.data(), int(word.size()), nullptr, 0);
@@ -41,7 +41,7 @@ inline bool strongTelexSequence(const std::wstring& word) {
     return false;
 }
 // Bounded optimal-string-alignment distance (adjacent swaps cost one), same as
-// vietgpt/correction.py edit_distance. Runs on the keyboard-hook thread for every
+// viet_keyboard/correction.py edit_distance. Runs on the keyboard-hook thread for every
 // candidate, so the three DP rows live on the stack instead of being reallocated per row.
 inline int telexDistance(const std::wstring& a, const std::wstring& b, int limit = 2) {
     if (a.size() > b.size() + size_t(limit) || b.size() > a.size() + size_t(limit)) return limit + 1;

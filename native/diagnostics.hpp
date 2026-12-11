@@ -14,9 +14,9 @@
 #include <string>
 #include <thread>
 
-namespace vietgpt {
+namespace viet_keyboard {
 constexpr ULONGLONG LogMaxBytes = 512 * 1024;
-constexpr int LogOldFiles = 2;  // vietgpt.log plus vietgpt.1.log and vietgpt.2.log: at most 1.5 MiB.
+constexpr int LogOldFiles = 2;  // viet_keyboard.log plus viet_keyboard.1.log and viet_keyboard.2.log: at most 1.5 MiB.
 constexpr size_t LogMaxPendingLines = 1024;
 
 inline std::string logUtf8(const std::wstring& text) {
@@ -37,7 +37,7 @@ struct HostCounters {
     Count hookSlow{0}, hookMaxMicros{0}, hookReinstalls{0}, uiaRuns{0}, uiaFailures{0};
     // Watchdog lag while a higher-integrity window is in front: its input never reaches this hook.
     Count reinstallsSkipped{0};
-    // Watchdog lag while the foreground app is one VietGPT does not compose in (a VM holding input).
+    // Watchdog lag while the foreground app is one Viet Keyboard by TD does not compose in (a VM holding input).
     Count reinstallsSkippedPassThrough{0};
 };
 
@@ -97,7 +97,7 @@ public:
         std::lock_guard<std::mutex> lock(mutex);
         if (running) return;
         CreateDirectoryW(directory.c_str(), nullptr);
-        file = directory + L"\\vietgpt.log";
+        file = directory + L"\\viet_keyboard.log";
         running = true; stopping = false;
         worker = std::thread([this] { run(); });
     }
@@ -130,7 +130,7 @@ public:
     }
 };
 
-// Crash record only: code and addresses, resolved later against VietGPT.pdb.
+// Crash record only: code and addresses, resolved later against VietKeyboard.pdb.
 // No dump is written because process memory can hold the word being typed.
 inline wchar_t crashLogPath[1024]{};
 inline void writeCrashLine(const char* line) {

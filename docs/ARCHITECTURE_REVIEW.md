@@ -45,7 +45,7 @@ Các thành phần:
 | `native/input_policy.hpp:21` | Quyết định ô nhập có được xử lý |
 | `native/windows_host.cpp:248` | Worker phân loại metadata, nằm ngoài hook |
 | `native/windows_host.cpp:315` | Phát Backspace/Unicode qua SendInput |
-| `native/bridge.cpp`, `vietgpt/` | DLL/wrapper và demo Python riêng |
+| `native/bridge.cpp`, `viet_keyboard/` | DLL/wrapper và demo Python riêng |
 
 Host exe link trực tiếp source UniKey, không chạy Python và không gọi DLL
 adapter của demo. Từ `Composition` trong C++ hiện là buffer nội bộ; chưa
@@ -202,7 +202,7 @@ phát hiện hoặc triển khai TSF.
   thread focus, edit session bất đồng bộ và TSF composition. Mỗi context có
   `Composition` dùng lại UniKey/correction native; gọi engine được khóa vì
   charset upstream có trạng thái dùng chung.
-- Thêm `VietGPT.TSF.dll`, build/smoke test và hàm đăng ký/gỡ profile. Profile
+- Thêm `VietKeyboard.TSF.dll`, build/smoke test và hàm đăng ký/gỡ profile. Profile
   đăng ký ở trạng thái chưa bật mặc định; launcher cần UAC vì COM registration
   nằm ở HKLM. Bản preview không tự đổi bộ gõ hiện hành.
 - Nhánh hook vẫn tồn tại làm bản dùng thử/fallback. Hai backend không được bật
