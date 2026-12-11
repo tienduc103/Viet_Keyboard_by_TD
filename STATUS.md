@@ -3,6 +3,20 @@
 > Trước 11/12/2026 dự án tên "Bàn phím VietGPT". Các mục bên dưới mục đầu tiên là nhật ký nên giữ
 > nguyên tên cũ (`VietGPT.exe`, `vietgpt/`, `VIETGPT_*`, `%LOCALAPPDATA%\VietGPT`).
 
+## Kiểm tra sau đổi tên/chuyển thư mục — 11/12/2026 11:30 (phiên 4f, D-09 đã duyệt)
+
+RULESET: VADS 1.1 @ vads-v1.1 (7d6d2cb23d3b); preflight exit 1 (dự án chưa đăng ký VADS).
+
+- **Đạt trên `build\VietKeyboard.exe` `5a7057fc…` (đúng hash mục dưới):** vendor 19, Python 71, native 5.691, TSF 8,
+  personal 67, log 8 + 18, `test_candidates.py` 0 lệch. Host PID 72288 quyền thường, `running enabled telex
+  autocorrect hook-ready learning-on`, log không có WARN/ERROR. Lối tắt Startup đúng exe mới. Source chỉ còn
+  "VietGPT" ở phần tương thích dữ liệu cũ và tài liệu; không còn đường dẫn `D:\Documents\Codex\...`.
+- **Đã sửa (D-09):** 2 lối tắt Desktop trỏ về thư mục cũ đã mất được trỏ lại vào repo: `Bat bo go Windows.cmd -
+  Shortcut.lnk` và `Mo Viet Keyboard va XArena.cmd - Shortcut.lnk` (trước tên `Mo VietGPT va XArena…`). Bản gốc
+  lưu ở `%LOCALAPPDATA%\VietKeyboard\shortcut-backup-20261211`.
+- **Chưa xác minh:** `test_integration.py` và `test_personal_focus.py` (chiếm foreground, máy đang dùng). TSF chưa
+  đăng ký trên máy. Mục Run của HKCU còn `UniKey` (`D:\UniKeyNT.exe`); lúc kiểm tra không chạy, nhưng nếu bật sẽ xung đột.
+
 ## Đổi tên thành Viet Keyboard by TD và chuyển repo — 11/12/2026 (phiên 62, D-08 đã duyệt)
 
 RULESET: VADS 1.1 @ vads-v1.1 (7d6d2cb23d3b); preflight exit 1 (dự án chưa đăng ký VADS).
