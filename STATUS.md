@@ -5,7 +5,7 @@
 
 ## Đưa lên GitHub — 12/12/2026 10:35 (phiên 56, D-13 đã duyệt)
 
-- Repo **private** `https://github.com/tienduc103/Viet_Keyboard_by_TD`, remote `origin`, nhánh mặc định `master`
+- Repo (tạo private, chuyển **public** 12/12/2026 theo D-15) `https://github.com/tienduc103/Viet_Keyboard_by_TD`, remote `origin`, nhánh mặc định `master`
   (đã kiểm tra `git ls-remote`: khớp `f3367d9`). Chưa push nhánh `feature/dpapi-personal`, vì nó đã merge vào master.
   Đã xoá `.work\releases\Ban phim VietGPT-MVP.zip` (gói cũ ngày 05/11) theo yêu cầu.
 - **CI chạy lần đầu và trượt** (run `48925724214`, bước "Build native engine"). Đây là đường CMake/MSVC từ trước tới
@@ -18,7 +18,17 @@
   candidates 0 lệch (65 mục và 17.903 mục). Không chạy trên CI: `test_personal_native`, vì runner có quyền admin nên
   host bỏ qua `VIETKB_PERSONAL_FILE` theo thiết kế (lần chạy `48952383683` trượt ở check 4 vì lý do này);
   `test_personal_focus` và `test_integration` vì cần foreground. CMake/MSVC vẫn chưa build được, README đã ghi rõ.
-  Việc sau: nâng `actions/checkout`/`setup-python` lên bản dùng Node 24 trước khi GitHub bỏ hẳn Node 20.
+- **Nâng action lên Node 24:** `actions/checkout` v7.0.1 `3d3c42e5…` và `actions/setup-python` v7.1.0 `6d4fd22b…`,
+  vẫn ghim theo SHA; cả hai `action.yml` khai báo `node24`.
+- **GitHub Release `v0.3.0`** (public, không phải draft): https://github.com/tienduc103/Viet_Keyboard_by_TD/releases/tag/v0.3.0.
+  Tag có chú thích, trỏ `10cc4cb`, đúng commit mà source trong gói được lấy ra. File đính kèm
+  `VietKeyboard-Setup-0.3.0.exe` 2.886.296 byte, digest GitHub `sha256:86628562…` khớp bản build chính thức.
+- **CI Node 24:** run `48982135173` đạt, không còn cảnh báo Node 20. Run `48982273740` của tag `v0.3.0` trượt vì
+  tag trỏ `10cc4cb`, commit còn workflow CMake/MSVC cũ. Không ảnh hưởng file setup; tag sau sẽ dùng workflow Zig.
+- **Public (D-15):** trước khi chuyển đã rà 38 commit của `origin/master`: không có secret, file state/log hay
+  `personal.tsv`; email commit đều là noreply. Người dùng chấp nhận để lịch sử công khai các thông tin về máy:
+  tài khoản Windows, tên thư mục trên ổ D:, danh sách app cài và số mục từ điển cá nhân (không có nội dung từ).
+  Đã kiểm tra truy cập ẩn danh: trang repo và file setup của release đều HTTP 200. Nhánh `feature/dpapi-personal` chỉ có ở máy.
 
 ## Trình cài cho máy khác — 12/12/2026 (phiên 56, D-10 và D-11 đã duyệt)
 

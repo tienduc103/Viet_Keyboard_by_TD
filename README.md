@@ -312,7 +312,7 @@ native/Python, harness focus của cửa sổ từ điển cá nhân và nhật 
 Nếu DLL ở vị trí khác, đặt `VIETKB_ENGINE` thành đường dẫn đầy đủ.
 Build thực tế dùng Zig, không phải Visual Studio. Build CMake/MSVC hiện **trượt**
 (`convert.cpp`: `'mkstemp': identifier not found`, lần chạy CI đầu 12/12/2026).
-CI GitHub (`.github/workflows/test.yml`, repo private `tienduc103/Viet_Keyboard_by_TD`)
+CI GitHub (`.github/workflows/test.yml`, repo public `tienduc103/Viet_Keyboard_by_TD`)
 tải Zig 0.13.0 có kiểm tra SHA256 rồi chạy vendor, build, Python regression,
 `--self-test`, `test_tsf`, `test_activity_log` và `test_candidates`. Runner chạy
 quyền admin nên host bỏ qua `VIETKB_PERSONAL_FILE`, vì vậy `test_personal_native`
