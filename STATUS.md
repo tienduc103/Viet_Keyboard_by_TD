@@ -3,6 +3,26 @@
 > Trước 11/12/2026 dự án tên "Bàn phím VietGPT". Các mục bên dưới mục đầu tiên là nhật ký nên giữ
 > nguyên tên cũ (`VietGPT.exe`, `vietgpt/`, `VIETGPT_*`, `%LOCALAPPDATA%\VietGPT`).
 
+## Trình cài cho máy khác — 12/12/2026 (phiên 56, D-10 và D-11 đã duyệt)
+
+RULESET: VADS 1.1 @ vads-v1.1 (7d6d2cb23d3b); preflight exit 0 ("cần cập nhật hoặc xác nhận", vẫn làm được).
+
+- **Mới:** `installer/VietKeyboard.iss` (Inno Setup 6.7.3, cài bằng `winget --scope user`) và
+  `scripts/build_installer.py`. Cài theo người dùng, không cần admin, vào `%LOCALAPPDATA%\Programs\Viet Keyboard by TD`.
+  Gói gồm `VietKeyboard.exe`, README, LICENSE/LICENSES, THIRD_PARTY_NOTICES và `source\` (git archive HEAD).
+  Không kèm TSF DLL. Có lối tắt Start Menu; task Startup mặc định tắt. Trước khi cài hoặc gỡ, trình cài chạy
+  `--quit`, rồi chờ `--status` báo not-running. Gỡ cài đặt chạy `--uninstall` để xoá lối tắt trỏ tới exe đã cài,
+  và giữ `%LOCALAPPDATA%\VietKeyboard`. Exe chỉ import DLL hệ thống và UCRT, nên đặt `MinVersion=10.0`.
+  Giao diện trình cài là tiếng Anh vì Inno không có Vietnamese.isl chính thức; nhãn task/Run viết tiếng Việt.
+- **Đã thử trên máy này** (bản `--allow-dirty` từ HEAD `9df2985`, exe `5a7057fc…`), log ở `.cache\installer-test`:
+  cài im lặng exit 0 → file đúng, exe trong gói đúng hash, lối tắt Start Menu trỏ tới bản cài, có khoá
+  uninstall HKCU, host repo đang chạy được tắt. Chạy bản cài (`running … hook-ready`) → cài đè trong lúc nó chạy
+  exit 0, không lỗi khoá file → gỡ im lặng exit 0: process đã tắt, thư mục/lối tắt/khoá uninstall đã xoá, hash
+  `personal.tsv`/`windows.ini` không đổi, lối tắt Startup về repo giữ nguyên. Đã khôi phục host từ repo (PID 23084,
+  `running enabled telex autocorrect hook-ready learning-on`, log không có WARN/ERROR). Start Menu trước đó vốn không có lối tắt.
+- **Chưa xác minh:** máy sạch hoặc máy khác (máy này không có Windows Sandbox); task Startup; SmartScreen;
+  giao diện wizard khi cài không im lặng; host chạy quyền admin lúc cài (nhánh thông báo Ctrl+Shift+F12).
+
 ## Kiểm tra sau đổi tên/chuyển thư mục — 11/12/2026 11:30 (phiên 4f, D-09 đã duyệt)
 
 RULESET: VADS 1.1 @ vads-v1.1 (7d6d2cb23d3b); preflight exit 1 (dự án chưa đăng ký VADS).
@@ -509,8 +529,9 @@ chạy giữ qua restart máy.
 - Từ cá nhân đã lưu bền cho hook/Python và tự ghi cặp autocorrect an toàn;
   TSF chưa nạp store. Chưa học tần suất mọi từ, sync/import/export riêng
   hoặc per-app settings.
-- **Chưa có installer độc lập, cập nhật tự động hoặc ký số.** Shortcut trỏ
-  tới repo; di chuyển/xóa repo làm shortcut mất target.
+- Có trình cài Inno Setup theo người dùng (D-10, 12/12/2026); **chưa có cập nhật tự
+  động hoặc ký số**, chưa thử trên máy sạch. Bản chạy từ repo (`Cai bo go Windows.cmd`)
+  vẫn trỏ shortcut tới repo; di chuyển/xóa repo làm shortcut đó mất target.
 - CMake/MSVC và GitHub CI chưa chạy; ZIP có binary/source, không kèm compiler.
 - Benchmark mới sau warmup: p95 engine 0,0016 ms; correction Python 0,0099 ms,
   ngữ cảnh Python 0,0043 ms và ngữ cảnh native 0,0010 ms. Không tính UIA/

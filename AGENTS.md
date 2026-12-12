@@ -49,6 +49,7 @@ phiên; `README.md` lưu cách sử dụng. Cập nhật đúng tệp khi công 
 | `data/` | Dictionary, rule, danh sách English và cấu trúc âm tiết (`phonotactics.json`) |
 | `tests/` | Python regression và fixture Telex upstream |
 | `scripts/` | Sinh dữ liệu native, build, kiểm thử toàn vẹn, benchmark và đóng gói |
+| `installer/` | Script Inno Setup cho trình cài theo người dùng; build qua `scripts/build_installer.py` |
 
 Đổi dữ liệu JSON thì build lại host và TSF để sinh bảng native tương ứng.
 Host hook tự sửa rule một từ và rule ngữ cảnh trái đã khai báo, giữ tối đa

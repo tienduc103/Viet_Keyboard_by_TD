@@ -25,6 +25,28 @@ mở ô thử hoặc chọn khởi động cùng Windows. Khi học bật, cặp
 và thay cặp đó bằng ngoại lệ giữ nguyên qua restart.
 Khởi động cùng Windows mặc định tắt.
 
+### Cài trên máy khác
+
+Chép `VietKeyboard-Setup-<phiên bản>.exe` sang máy Windows 10/11 x64 rồi nhấp đúp.
+Trình cài (giao diện tiếng Anh) không cần quyền admin. Nó cài vào
+`%LOCALAPPDATA%\Programs\Viet Keyboard by TD`, tạo lối tắt Start Menu và có
+mục gỡ trong **Settings → Apps → Installed apps**. Ô "Khởi động cùng Windows"
+mặc định tắt. Cài đè bản mới hoặc gỡ cài đặt đều tự tắt bộ gõ đang chạy. Gỡ cài
+đặt giữ lại từ điển cá nhân ở `%LOCALAPPDATA%\VietKeyboard`; muốn xoá hẳn thì xoá
+thư mục đó. Bản cài chưa ký số, nên SmartScreen có thể hiện "Windows protected
+your PC": bấm **More info → Run anyway**. Gói chỉ có host hook, không có TSF preview.
+
+Build trình cài (cần Inno Setup 6: `winget install --id JRSoftware.InnoSetup -e --scope user`),
+sau khi đã build `build\VietKeyboard.exe` từ HEAD và commit hết thay đổi:
+
+```powershell
+python scripts/build_installer.py   # → .work\releases\VietKeyboard-Setup-<phiên bản>.exe
+```
+
+Script lấy phiên bản từ `native/host/constants.hpp` và từ chối build nếu exe báo
+phiên bản khác hoặc còn thay đổi chưa commit. Gói kèm `source\` là `git archive`
+của HEAD (source tương ứng theo GPL). `--allow-dirty` chỉ dùng để build thử.
+
 **`Thu go Windows.cmd`** mở ô thử nhận phím thật. Hướng dẫn, phạm vi tương
 thích và cách gỡ ở [docs/WINDOWS_INTEGRATION.md](docs/WINDOWS_INTEGRATION.md).
 Caps Lock vẫn dùng được với Telex/VNI: `TOOI` → `TÔI` và `DDUOWCJ` → `ĐƯỢC`.
@@ -336,7 +358,8 @@ third_party/SHA256SUMS.json kiểm tra toàn vẹn snapshot
 viet_keyboard/                   engine adapter, autocorrect, session, CLI, demo
 data/                      từ điển, quy tắc, ngoại lệ tiếng Anh
 tests/                     regression + 1.307 fixture Telex upstream
-scripts/                   build, verify, benchmark, launcher Python
+scripts/                   build, verify, benchmark, launcher Python, build_installer.py
+installer/                 script Inno Setup cho trình cài theo người dùng
 docs/                      yêu cầu, bối cảnh, nguồn, kế hoạch, báo cáo kiểm thử
 AGENTS.md, STATUS.md        hướng dẫn tiếp nối và tiến độ đã xác minh
 LICENSE, LICENSES/         GPL-2.0-or-later và LGPL-2.0-or-later
