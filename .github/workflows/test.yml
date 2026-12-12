@@ -41,6 +41,8 @@ jobs:
           python scripts/build_candidate_tool.py
       # The tests of Kiem tra.cmd that need no foreground window. test_personal_focus.py and
       # test_integration.py drive real windows and keys; run them on a desktop (README).
+      # test_personal_native.py is left out too: the hosted runner is elevated, and an elevated
+      # host ignores VIETKB_PERSONAL_FILE by design (storage.hpp), so it cannot reach the fixture.
       - name: Python regression
         run: python -m unittest discover -s tests -v
       - name: Native self-test
@@ -48,9 +50,9 @@ jobs:
           # VietKeyboard.exe is a GUI-subsystem program: piping makes PowerShell wait for it.
           .\build\VietKeyboard.exe --self-test | Out-String
           if ($LASTEXITCODE -ne 0) { throw "self-test exit $LASTEXITCODE" }
-      - name: TSF, personal store, activity log and candidate index
+      - name: TSF, activity log and candidate index
         run: |
-          foreach ($test in 'test_tsf', 'test_personal_native', 'test_activity_log', 'test_candidates') {
+          foreach ($test in 'test_tsf', 'test_activity_log', 'test_candidates') {
             python "scripts/$test.py"
             if ($LASTEXITCODE -ne 0) { throw "$test exit $LASTEXITCODE" }
           }
