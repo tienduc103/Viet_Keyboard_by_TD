@@ -6,6 +6,14 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      # The toolchain every release is built and tested with (docs/build.json). Hash from
+      # https://ziglang.org/download/index.json, entry 0.13.0 / x86_64-windows.
+      ZIG_URL: https://ziglang.org/download/0.13.0/zig-windows-x86_64-0.13.0.zip
+      ZIG_SHA256: d859994725ef9402381e557c60bb57497215682e355204d754ee3df75ee3c158
     steps:
       # Actions are pinned to a commit SHA because tags can be moved. To upgrade, resolve the
       # new tag with `gh api repos/actions/<name>/commits/<tag> --jq .sha` and update the comment.
@@ -17,9 +25,32 @@ jobs:
           python-version: '3.12'
       - name: Verify source snapshot
         run: python scripts/verify_vendor.py
-      - name: Build native engine
+      - name: Install Zig 0.13.0
         run: |
-          cmake -S . -B build-cmake -A x64
-          cmake --build build-cmake --config Release
-      - name: Run tests
-        run: ctest --test-dir build-cmake -C Release --output-on-failure
+          $zip = Join-Path $env:RUNNER_TEMP 'zig.zip'
+          Invoke-WebRequest -Uri $env:ZIG_URL -OutFile $zip
+          $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          if ($actual -ne $env:ZIG_SHA256) { throw "Zig archive hash $actual does not match $env:ZIG_SHA256" }
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          "ZIG_EXE=$env:RUNNER_TEMP\zig-windows-x86_64-0.13.0\zig.exe" >> $env:GITHUB_ENV
+      - name: Build engine DLL, host, TSF DLL and candidate tool
+        run: |
+          python scripts/build.py
+          python scripts/build_windows.py
+          python scripts/build_tsf.py
+          python scripts/build_candidate_tool.py
+      # The tests of Kiem tra.cmd that need no foreground window. test_personal_focus.py and
+      # test_integration.py drive real windows and keys; run them on a desktop (README).
+      - name: Python regression
+        run: python -m unittest discover -s tests -v
+      - name: Native self-test
+        run: |
+          # VietKeyboard.exe is a GUI-subsystem program: piping makes PowerShell wait for it.
+          .\build\VietKeyboard.exe --self-test | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "self-test exit $LASTEXITCODE" }
+      - name: TSF, personal store, activity log and candidate index
+        run: |
+          foreach ($test in 'test_tsf', 'test_personal_native', 'test_activity_log', 'test_candidates') {
+            python "scripts/$test.py"
+            if ($LASTEXITCODE -ne 0) { throw "$test exit $LASTEXITCODE" }
+          }
