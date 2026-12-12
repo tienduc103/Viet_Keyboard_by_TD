@@ -295,7 +295,7 @@ python scripts/test_integration.py
 # Build thử khi host còn chạy và exe bị khóa:
 $env:VG_HOST_OUTPUT = "$PWD\build-next\VietKeyboard.exe"; python scripts/build_windows.py
 $env:VIETKB_HOST = "$PWD\build-next\VietKeyboard.exe"; python scripts/test_personal_native.py
-# Cách 2: CMake 3.20+ và Visual Studio C++ hoặc compiler tương thích.
+# Cách 2 (CHƯA build được với MSVC, xem dưới): CMake 3.20+ và Visual Studio C++.
 cmake -S . -B build-cmake -A x64
 cmake --build build-cmake --config Release
 ctest --test-dir build-cmake -C Release --output-on-failure
@@ -309,9 +309,14 @@ python scripts/benchmark.py
 `Kiem tra.cmd` chạy snapshot, Python, native/TSF self-test, lưu file chung
 native/Python, harness focus của cửa sổ từ điển cá nhân và nhật ký hoạt động trên máy này.
 Đo lại hiệu năng bằng `python scripts/benchmark.py` khi thay đổi lõi/dữ liệu.
-Nếu DLL ở vị trí khác, đặt `VIETKB_ENGINE` thành đường dẫn đầy đủ. Build CMake
-đã có trong cấu hình CI; CI chưa được chạy vì chưa có remote GitHub.
-Build thực tế ở máy này dùng Zig, không phải Visual Studio.
+Nếu DLL ở vị trí khác, đặt `VIETKB_ENGINE` thành đường dẫn đầy đủ.
+Build thực tế dùng Zig, không phải Visual Studio. Build CMake/MSVC hiện **trượt**
+(`convert.cpp`: `'mkstemp': identifier not found`, lần chạy CI đầu 12/12/2026).
+CI GitHub (`.github/workflows/test.yml`, repo private `tienduc103/Viet_Keyboard_by_TD`)
+tải Zig 0.13.0 có kiểm tra SHA256 rồi chạy vendor, build, Python regression,
+`--self-test`, `test_tsf`, `test_activity_log` và `test_candidates`. Runner chạy
+quyền admin nên host bỏ qua `VIETKB_PERSONAL_FILE`, vì vậy `test_personal_native`
+chỉ chạy được trên máy thường. Các harness foreground cũng chỉ chạy được trên máy thường.
 
 Harness Windows phải giữ cửa sổ thử foreground và không có UniKey/bộ gõ khác.
 Sau test, mở lại Viet Keyboard by TD nếu muốn dùng. Benchmark không nằm trong `Kiem tra.cmd`.

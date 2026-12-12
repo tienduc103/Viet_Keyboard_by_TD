@@ -12,6 +12,13 @@
   giờ chưa được kiểm tra: `third_party/unikey/convert.cpp(144)` báo `error C3861: 'mkstemp': identifier not found`
   vì CMakeLists đặt `/UWIN32`. Build Zig không bị ảnh hưởng. Chưa sửa; muốn CI xanh phải sửa build CMake/MSVC mà
   không đổi source vendored, hoặc chuyển CI sang Zig. Có cảnh báo Node 20 bị deprecated cho checkout/setup-python đang ghim.
+- **Đã sửa CI (D-14, chọn Zig):** workflow tải Zig 0.13.0 từ ziglang.org và kiểm tra SHA256 `d8599947…`. Hash này khớp
+  index chính thức và khớp `.work\zig.zip` trên máy này. Sau đó build engine DLL, host, TSF và candidate tool như
+  trên máy dev. **Run `48953342190` đạt (10 phút 16 giây):** vendor, Python 71, native 5.691, TSF 8, log 8 + 18,
+  candidates 0 lệch (65 mục và 17.903 mục). Không chạy trên CI: `test_personal_native`, vì runner có quyền admin nên
+  host bỏ qua `VIETKB_PERSONAL_FILE` theo thiết kế (lần chạy `48952383683` trượt ở check 4 vì lý do này);
+  `test_personal_focus` và `test_integration` vì cần foreground. CMake/MSVC vẫn chưa build được, README đã ghi rõ.
+  Việc sau: nâng `actions/checkout`/`setup-python` lên bản dùng Node 24 trước khi GitHub bỏ hẳn Node 20.
 
 ## Trình cài cho máy khác — 12/12/2026 (phiên 56, D-10 và D-11 đã duyệt)
 
