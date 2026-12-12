@@ -3,6 +3,16 @@
 > Trước 11/12/2026 dự án tên "Bàn phím VietGPT". Các mục bên dưới mục đầu tiên là nhật ký nên giữ
 > nguyên tên cũ (`VietGPT.exe`, `vietgpt/`, `VIETGPT_*`, `%LOCALAPPDATA%\VietGPT`).
 
+## Đưa lên GitHub — 12/12/2026 10:35 (phiên 56, D-13 đã duyệt)
+
+- Repo **private** `https://github.com/tienduc103/Viet_Keyboard_by_TD`, remote `origin`, nhánh mặc định `master`
+  (đã kiểm tra `git ls-remote`: khớp `f3367d9`). Chưa push nhánh `feature/dpapi-personal`, vì nó đã merge vào master.
+  Đã xoá `.work\releases\Ban phim VietGPT-MVP.zip` (gói cũ ngày 05/11) theo yêu cầu.
+- **CI chạy lần đầu và trượt** (run `48925724214`, bước "Build native engine"). Đây là đường CMake/MSVC từ trước tới
+  giờ chưa được kiểm tra: `third_party/unikey/convert.cpp(144)` báo `error C3861: 'mkstemp': identifier not found`
+  vì CMakeLists đặt `/UWIN32`. Build Zig không bị ảnh hưởng. Chưa sửa; muốn CI xanh phải sửa build CMake/MSVC mà
+  không đổi source vendored, hoặc chuyển CI sang Zig. Có cảnh báo Node 20 bị deprecated cho checkout/setup-python đang ghim.
+
 ## Trình cài cho máy khác — 12/12/2026 (phiên 56, D-10 và D-11 đã duyệt)
 
 RULESET: VADS 1.1 @ vads-v1.1 (7d6d2cb23d3b); preflight exit 0 ("cần cập nhật hoặc xác nhận", vẫn làm được).
