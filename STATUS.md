@@ -20,6 +20,9 @@ RULESET: VADS 1.1 @ vads-v1.1 (7d6d2cb23d3b); preflight exit 0 ("cần cập nh�
   exit 0, không lỗi khoá file → gỡ im lặng exit 0: process đã tắt, thư mục/lối tắt/khoá uninstall đã xoá, hash
   `personal.tsv`/`windows.ini` không đổi, lối tắt Startup về repo giữ nguyên. Đã khôi phục host từ repo (PID 23084,
   `running enabled telex autocorrect hook-ready learning-on`, log không có WARN/ERROR). Start Menu trước đó vốn không có lối tắt.
+- **Bản chính thức (D-12):** build sạch từ commit `10cc4cb` → `.work\releases\VietKeyboard-Setup-0.3.0.exe`, 2.886.296 byte,
+  SHA256 `86628562f1638e497dec620cc798cfd8bad941f8ae0c339f1b6fedde2a0e4186`. Exe bên trong `5a7057fc…`. `source\` có 154 mục,
+  gồm cả script trình cài. Bản này cùng script và exe với bản đã thử cài/gỡ, chỉ khác source đi kèm; chưa cài lại.
 - **Chưa xác minh:** máy sạch hoặc máy khác (máy này không có Windows Sandbox); task Startup; SmartScreen;
   giao diện wizard khi cài không im lặng; host chạy quyền admin lúc cài (nhánh thông báo Ctrl+Shift+F12).
 
